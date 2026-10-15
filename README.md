@@ -19,6 +19,12 @@ Behind the agent is a production-style backend: a layered, provider-agnostic Fas
 
 The demo storefront: a customer's preference for black accessories is stored and used again in a new conversation. The [full demo video](docs/media/shopping-assistant-demo.mp4) (1:25) also shows a second customer who only buys Samsung, an updated fact when they switch phones, and a request for a brand the store does not carry. Waits for replies are shortened in the video.
 
+## Screenshots
+
+![Langfuse trace of one chat turn: read_memory, write_memory with the memory-write guard, then search_catalog](docs/screenshots/langfuse-trace-memory-and-search.png)
+
+One chat turn traced in Langfuse: the agent reads the customer's stored facts, stores the new preference once the memory-write guardrail has passed it, then searches the catalogue. Every model call, tool call and guardrail decision is in the trace with its duration and cost. More screenshots, from prompt versions to per-customer feedback scores, are in [Observability](docs/observability.md#screenshots-from-the-demo).
+
 ## Highlights
 
 | Area | What was done | Measured result |
@@ -79,7 +85,7 @@ A layered FastAPI service: routes validate input, a LangGraph agent decides whic
 | --- | --- |
 | [Architecture and design](docs/architecture.md) | Layers, data model, a chat turn step by step, hybrid retrieval with its measured results, agent tools and long-term memory, engineering practices. |
 | [Evaluation and guardrails](docs/evaluation.md) | Retrieval and agent evaluations, the code checks, prompt v1 → v2 → v3 results, guardrails and how they were tested with hostile input. |
-| [Observability](docs/observability.md) | Langfuse tracing, prompt management without redeploys, user feedback, Prometheus and Grafana monitoring. |
+| [Observability](docs/observability.md) | Langfuse tracing, prompt management without redeploys, user feedback, Prometheus and Grafana monitoring. Screenshots from the demo. |
 | [Running, configuring and integrating](docs/running.md) | Local and Docker Compose setup, every setting, the demo storefront, API reference, catalogue ingestion, integrating with an online store. |
 | [Improvement log](eval/IMPROVEMENT_LOG.md) | Every measured change: method, numbers, what they showed and the decision taken. |
 | [Roadmap](docs/roadmap.md) | What is deliberately not done yet, and what comes next. |
