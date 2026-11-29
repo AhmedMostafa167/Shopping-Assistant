@@ -1,6 +1,5 @@
 from contextlib import asynccontextmanager
 from langgraph.checkpoint.postgres.aio import AsyncPostgresSaver
-from urllib.parse import quote_plus
 
 from fastapi import FastAPI
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
@@ -35,21 +34,8 @@ async def lifespan(app: FastAPI):
         environment=settings.LANGFUSE_TRACING_ENVIRONMENT,
     )
 
-    username = quote_plus(settings.POSTGRES_USERNAME)
-    password = quote_plus(settings.POSTGRES_PASSWORD)
-    host = settings.POSTGRES_HOST
-    port = settings.POSTGRES_PORT
-    database = quote_plus(settings.POSTGRES_DB)
-
-    app.postgres_conn = (
-        f"postgresql+asyncpg://{username}:{password}"
-        f"@{host}:{port}/{database}"
-    )
-    
-    app.langgraph_postgres_conn = (
-        f"postgresql://{username}:{password}"
-        f"@{host}:{port}/{database}"
-    )
+    app.postgres_conn = settings.database_url("postgresql+asyncpg")
+    app.langgraph_postgres_conn = settings.database_url()
 
     app.db_engine = create_async_engine(
         app.postgres_conn,
@@ -132,6 +118,9 @@ async def lifespan(app: FastAPI):
     async with AsyncPostgresSaver.from_conn_string(
         app.langgraph_postgres_conn
     ) as checkpointer:
+        # In Docker, prestart.py has already created the checkpointer tables once, before the
+        # workers start, so this finds nothing to do. Run in four workers at once on an empty
+        # database it raced and crashed three of them. It stays for single-process local runs.
         await checkpointer.setup()
 
         app.checkpointer = checkpointer

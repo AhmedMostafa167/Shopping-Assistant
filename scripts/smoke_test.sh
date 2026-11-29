@@ -16,9 +16,13 @@ compose=(docker compose --env-file .env -f docker/docker-compose.yml)
 echo "ready, direct:      $(curl -fsS http://localhost:8000/health/ready)"
 echo "ready, via Nginx:   $(curl -fsS http://localhost/health/ready)"
 
-started=$("${compose[@]}" logs fastapi | grep -c "Application startup complete" || true)
-if [ "$started" -ne "$WORKERS" ]; then
-    echo "expected $WORKERS workers to start, $started did" >&2
+logs=$("${compose[@]}" logs fastapi)
+# Uvicorn restarts a worker that dies, so a crash can hide behind a full count of started
+# workers: check for failures as well.
+failed=$(grep -c "Application startup failed" <<<"$logs" || true)
+started=$(grep -c "Application startup complete" <<<"$logs" || true)
+if [ "$failed" -ne 0 ] || [ "$started" -ne "$WORKERS" ]; then
+    echo "expected $WORKERS workers to start and none to fail; $started started, $failed failed" >&2
     exit 1
 fi
-echo "workers started:    $started of $WORKERS"
+echo "workers started:    $started of $WORKERS, none failed"

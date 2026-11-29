@@ -1,3 +1,5 @@
+from urllib.parse import quote_plus
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -35,6 +37,13 @@ class Settings(BaseSettings):
     LANGFUSE_TRACING_ENVIRONMENT: str = "development"
     # Which prompt versions the app serves. Evaluation sets "staging" to test a candidate.
     LANGFUSE_PROMPT_LABEL: str = "production"
+
+    def database_url(self, driver: str = "postgresql") -> str:
+        """The application database address; credentials are escaped for use in a URL."""
+        return (
+            f"{driver}://{quote_plus(self.POSTGRES_USERNAME)}:{quote_plus(self.POSTGRES_PASSWORD)}"
+            f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{quote_plus(self.POSTGRES_DB)}"
+        )
 
     @property
     def langfuse_configured(self) -> bool:
