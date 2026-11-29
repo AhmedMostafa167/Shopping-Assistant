@@ -35,7 +35,7 @@ One chat turn traced in Langfuse: the agent reads the customer's stored facts, s
 | Search relevance | Price and rating limits moved inside hybrid search (prompt v3), found through the demo | Returned products of the kind asked for: **70% → 100%**, 15% fewer paid searches, no check regressed |
 | Guardrails | Input limits and a memory-write guard, tested with hostile tasks, every decision traced in Langfuse | **0 of 21** legitimate facts refused, system prompt leaked in **0** runs; reworded instructions still get past the pattern filter (1 of 4 blocked), so the next step is measured |
 | Monitoring | Prometheus metrics from the API, PostgreSQL and the host, with a provisioned Grafana dashboard | Traffic, chat latency p50/p95, error rate, database and host health on one screen at startup |
-| Engineering | Typed layers, provider factories, migrations, resumable jobs, CI | 107 automated tests, run on every push |
+| Engineering | Typed layers, provider factories, migrations, resumable jobs, CI | 123 automated tests and a clean-clone build and startup check, run on every push |
 
 An example turn, copied from an evaluation run (prompt v2):
 
@@ -87,6 +87,7 @@ A layered FastAPI service: routes validate input, a LangGraph agent decides whic
 | [Evaluation and guardrails](docs/evaluation.md) | Retrieval and agent evaluations, the code checks, prompt v1 → v2 → v3 results, guardrails and how they were tested with hostile input. |
 | [Observability](docs/observability.md) | Langfuse tracing, prompt management without redeploys, user feedback, Prometheus and Grafana monitoring. Screenshots from the demo. |
 | [Running, configuring and integrating](docs/running.md) | Local and Docker Compose setup, every setting, the demo storefront, API reference, catalogue ingestion, integrating with an online store. |
+| [Changelog](CHANGELOG.md) | Notable changes, grouped by working session. |
 | [Improvement log](eval/IMPROVEMENT_LOG.md) | Every measured change: method, numbers, what they showed and the decision taken. |
 | [Roadmap](docs/roadmap.md) | What is deliberately not done yet, and what comes next. |
 
