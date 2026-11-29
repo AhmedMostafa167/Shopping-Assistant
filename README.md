@@ -92,19 +92,17 @@ A layered FastAPI service: routes validate input, a LangGraph agent decides whic
 
 ## Quick start
 
-Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/) or Docker, a Cohere API key (embeddings and reranking) and a Groq API key (generation). Langfuse is optional.
+Requirements: Docker, a Cohere API key (embeddings and reranking) and a Groq API key (generation). Langfuse is optional.
 
 ```bash
-# Full stack: API, PostgreSQL with pgvector, Nginx, Prometheus and Grafana
-mkdir -p docker/env
-cp .env.example docker/env/.env.app    # set POSTGRES_HOST=pgvector and the API keys
-cp docker/env/.env.example.postgres docker/env/.env.postgres
-cp docker/env/.env.example.postgres-exporter docker/env/.env.postgres-exporter
-cp docker/env/.env.example.grafana docker/env/.env.grafana
-docker compose -f docker/docker-compose.yml up --build -d
+git clone https://github.com/AhmedMostafa167/Shopping-Assistant.git && cd Shopping-Assistant
+cp .env.example .env    # add COHERE_API_KEY and GROQ_API_KEY
+docker compose --env-file .env -f docker/docker-compose.yml up --build -d
 ```
 
-The API is then at <http://localhost:8000/api/v1/> with interactive documentation at `/docs`, and Grafana at <http://localhost:3000>. To run without Docker, load a catalogue, or start the Gradio storefront demo, see [Running, configuring and integrating](docs/running.md).
+This starts the API, PostgreSQL with pgvector, Nginx, Prometheus and Grafana. The first start takes about a minute; the stack is ready when `curl http://localhost:8000/health/ready` returns `{"status":"ready","database":"ok"}`. The API is then at <http://localhost:8000/api/v1/> with interactive documentation at `/docs`, and Grafana at <http://localhost:3000>.
+
+The database starts empty; load the catalogue as described in [Catalogue ingestion](docs/running.md#catalogue-ingestion). To run without Docker or start the Gradio storefront demo, see [Running, configuring and integrating](docs/running.md); for the stack itself, [docker/README.md](docker/README.md).
 
 ```bash
 # Tests: no API key or database needed

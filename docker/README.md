@@ -1,186 +1,88 @@
-# Docker Setup for Shopping Assistant Application
+# Docker stack
 
-This directory contains the Docker setup for the Shopping Assistant application, including all necessary services for development and monitoring.
+The Compose stack runs the API with everything around it. Run the commands from the repository
+root.
 
-## Services
+| Service | Purpose | Port |
+| --- | --- | ---: |
+| `fastapi` | Shopping Assistant API, four Uvicorn workers | `8000` |
+| `nginx` | Reverse proxy in front of the API | `80` |
+| `pgvector` | PostgreSQL 18 with pgvector | `5432` |
+| `prometheus` | Metrics collection | `9090` |
+| `grafana` | Dashboards, provisioned from `docker/grafana/` | `3000` |
+| `postgres-exporter` | PostgreSQL metrics | `9187` |
+| `node-exporter` | Host metrics | `9100` |
 
-- **FastAPI Application**: Main application running on Uvicorn
-- **Nginx**: Web server for serving the FastAPI application
-- **PostgreSQL (pgvector)**: Vector-enabled database for storing embeddings
-- **Postgres-Exporter**: Exports PostgreSQL metrics for Prometheus
-- **Prometheus**: Metrics collection
-- **Grafana**: Visualization dashboard for metrics
-- **Node-Exporter**: System metrics collection
-
-## Setup Instructions
-
-### 1. Set up environment files
-
-Create your environment files from the examples:
+## Start
 
 ```bash
-# Create all required .env files from examples
-cd docker/env
-cp .env.example.app .env.app
-cp .env.example.postgres .env.postgres
-cp .env.example.grafana .env.grafana
-cp .env.example.postgres-exporter .env.postgres-exporter
-
-# Setup the Alembic configuration for the FastAPI application
-cd ..
-cd shopping_assistant
-cp alembic.example.ini alembic.ini
-
-### 2. Start the services
-
-```bash
-cd docker
-docker compose up --build -d
+cp .env.example .env    # add COHERE_API_KEY and GROQ_API_KEY
+docker compose --env-file .env -f docker/docker-compose.yml up --build -d
+curl http://localhost:8000/health/ready
 ```
 
-To start only specific services:
+Every service reads the repository's `.env`. The API gets all of it, with the database host set to
+the `pgvector` service; the database, its exporter and Grafana get only the values they need.
+`--env-file .env` is required: without it Compose looks for `docker/.env` and stops with a message
+naming the missing setting.
+
+On start the API container runs `alembic upgrade head` once (this also creates the `vector`
+extension), then starts the workers. The first start takes about 40 seconds. Docker marks the API
+healthy when `/health/ready` succeeds, and Nginx starts only after that.
+
+The database starts empty. Load a catalogue as described in
+[Catalogue ingestion](../docs/running.md#catalogue-ingestion), or restore a backup (below).
+
+## Everyday commands
+
+The same flags apply to every command: `docker compose --env-file .env -f docker/docker-compose.yml …`
+
+| Command | What it does |
+| --- | --- |
+| `ps` | Service status and health. |
+| `logs --tail=100 fastapi` | Recent API logs; use `pgvector` for the database. |
+| `up -d --no-deps <service>` | Start or recreate one service without touching the others. Use it while an evaluation is running, so the database is not restarted. |
+| `stop` | Stop everything and keep all data. |
+| `down` | Remove the containers and keep the volumes. |
+| `down -v` | Remove the containers **and delete the database, asset, Prometheus and Grafana volumes**. |
+
+## Back up and restore the database
+
+A named volume is not a backup: a Docker Desktop reset or update can remove it. Keep a dump outside
+Docker.
 
 ```bash
-docker compose up -d fastapi nginx pgvector qdrant
+# Back up
+docker exec pgvector pg_dump -U postgres -Fc shopping_assistant > backups/shopping_assistant.dump
+
+# Restore into a database with no tables yet: start only the database, restore, then the rest
+docker compose --env-file .env -f docker/docker-compose.yml up -d pgvector
+docker exec -i pgvector pg_restore -U postgres -d shopping_assistant --no-owner < backups/shopping_assistant.dump
+docker compose --env-file .env -f docker/docker-compose.yml up --build -d
 ```
 
-If you encounter connection issues, you may want to start the database services first and let them initialize before starting the application:
-
-```bash
-# Start databases first
-docker compose up -d pgvector qdrant postgres-exporter
-# Wait for databases to be healthy
-sleep 30
-# Start the application services
-docker compose up fastapi nginx prometheus grafana node-exporter --build -d
-```
-
-In case deleting all containers and volumes is necessary, you can run:
-
-```bash
-docker compose down -v --remove-orphans
-```
-
-### 3. Access the services
-
-- FastAPI Application: http://localhost:8000
-- FastAPI Documentation: http://localhost:8000/docs
-- Nginx (serving FastAPI): http://localhost
-- Prometheus: http://localhost:9090
-- Grafana: http://localhost:3000
-- Qdrant UI: http://localhost:6333/dashboard
-
-## Volume Management
-
-### Managing Docker Volumes
-
-Docker volumes are used to persist data generated by and used by Docker containers. Here are some commands to manage your volumes:
-
-1. **List all volumes**:
-   ```bash
-   docker volume ls
-   ```
-2. **Inspect a volume**:
-   ```bash
-   docker volume inspect <volume_name>
-   ```
-
-   - list files in a volume:
-   ```bash
-   docker run --rm -v <volume_name>:/data busybox ls -l /data
-   ```
-
-3. **Remove a volume**:
-   ```bash
-   docker volume rm <volume_name>
-   ```
-4. **Prune unused volumes**:
-   ```bash
-    docker volume prune
-    ```
-
-5. **Backup volume for migration**:
-   ```bash
-    docker run --rm -v <volume_name>:/volume -v $(pwd):/backup alpine tar cvf /backup/backup.tar /volume
-    ```
-
-6. **Restore volume from backup**:
-   ```bash
-    docker run --rm -v <volume_name>:/volume -v $(pwd):/backup alpine sh -c "cd /volume && tar xvf /backup/backup.tar --strip 1"
-    ```
-
-7. **Remove all volumes**:
-    ```bash
-    docker volume rm $(docker volume ls -q)
-    ```
-
-**NOTE**: For PostgreSQL specifically, you might want to consider using PostgreSQL's built-in tools like `pg_dump` and `pg_restore` for more reliable backups, especially for live databases.
+The API's migrations then apply only what is newer than the dump.
 
 ## Monitoring
 
-### FastAPI Metrics
-
-FastAPI is configured to expose Prometheus metrics at the `/metrics` endpoint. These metrics include:
-
-- Request counts
-- Request latencies
-- Status codes
-
-Prometheus is configured to scrape these metrics automatically.
-
-### Visualizing Metrics in Grafana
-
-1. Log into Grafana at http://localhost:3000 (default credentials: admin/admin_password)
-2. Add Prometheus as a data source (URL: http://prometheus:9090)
-3. Import dashboards for FastAPI, PostgreSQL, and Qdrant
-
-#### Dashboards URLs
-
-https://grafana.com/grafana/dashboards/18739-fastapi-observability/
-
-https://grafana.com/grafana/dashboards/1860-node-exporter-full/
-
-https://grafana.com/grafana/dashboards/23033-qdrant/
-
-https://grafana.com/grafana/dashboards/12485-postgresql-exporter/
-
-
-## Development Workflow
-
-The FastAPI application is configured with hot-reloading. Any changes to the code in the `src/` directory will automatically reload the application.
+- Grafana: <http://localhost:3000>, user `admin`, password `GRAFANA_ADMIN_PASSWORD` from `.env`
+  (default `admin`). The Prometheus data source and the **Shopping Assistant: API and
+  infrastructure** dashboard are provisioned at startup.
+- Prometheus targets: <http://localhost:9090/targets>. All four jobs (`fastapi`, `postgres`,
+  `node-exporter`, `prometheus`) should be `UP`.
+- Health probes (`/health`, `/health/ready`) are not counted in the request metrics.
 
 ## Troubleshooting
 
-### Connection Errors
-
-If you see connection errors when starting the services:
-
-1. **Database Connection Refused**: This often happens when the FastAPI app tries to connect to databases before they're ready.
-   ```
-   Connection refused: [Errno 111] Connection refused
-   ```
-   
-   Solutions:
-   - Start database services first, wait, then start the application
-   - Check database logs: `docker compose logs pgvector`
-   - Ensure your database credentials in `.env.app` match those in `.env.postgres`
-
-2. **Restart the FastAPI service** after databases are running:
-   ```bash
-   docker compose restart fastapi
-   ```
-
-3. **Check service status**:
-   ```bash
-   docker compose ps
-   ```
-
-4. **View logs** for more details:
-   ```bash
-   docker compose logs --tail=100 fastapi
-   docker compose logs --tail=100 pgvector
-   ```
-5. **Database connection timed out (GitHub Codespaces)**: the FastAPI container restarts in a loop with
+1. **The API is unhealthy or restarting.** Read `logs --tail=100 fastapi`. The last line usually
+   names the cause: a missing setting, an unreachable database, or a failed migration.
+2. **"The pgvector extension is not installed in this database."** The migrations did not run
+   against this database. The image runs them on start; locally, run
+   `(cd src/models/db_schemes/shopping_assistant && uv run alembic upgrade head)`.
+3. **"password authentication failed".** PostgreSQL keeps the password it was created with.
+   Changing `POSTGRES_PASSWORD` in `.env` later does not change it inside an existing `pgvector`
+   volume. Use the original password, or delete the volume (`down -v`, which deletes the data).
+4. **Database connection timed out (GitHub Codespaces).** The API container restarts in a loop with
    ```
    connection to server at "pgvector" (...), port 5432 failed: Connection timed out
    ```
