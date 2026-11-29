@@ -19,10 +19,15 @@ class PGVectorProvider(VectorDBInterface):
         
         
     async def connect(self):
+        # The extension is created once by a migration. Creating it here, in every worker at
+        # startup, raced on a fresh database and crashed most of the workers.
         async with self.db_client() as session:
-            async with session.begin():
-                await session.execute(sql_text(f"CREATE EXTENSION IF NOT EXISTS vector;"))
-            await session.commit()
+            result = await session.execute(sql_text("SELECT 1 FROM pg_extension WHERE extname = 'vector'"))
+            if result.scalar_one_or_none() is None:
+                raise RuntimeError(
+                    "The pgvector extension is not installed in this database. "
+                    "Run the migrations first: alembic upgrade head"
+                )
             
     async def disconnect(self):
         pass

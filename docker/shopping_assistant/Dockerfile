@@ -18,9 +18,6 @@ ENV PATH="/app/.venv/bin:$PATH"
 # Uvicorn runs several workers; Prometheus metrics are aggregated across them.
 ENV PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus-metrics
 
-RUN mkdir -p /models/db_schemes/shopping_assistant
-COPY docker/shopping_assistant/alembic.ini models/db_schemes/shopping_assistant/alembic.ini
-
 COPY docker/shopping_assistant/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh
 ENTRYPOINT ["/entrypoint.sh"]

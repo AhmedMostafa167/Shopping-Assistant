@@ -1,13 +1,36 @@
+import os
 from logging.config import fileConfig
+from urllib.parse import quote_plus
 
+from dotenv import find_dotenv, load_dotenv
 from sqlalchemy import engine_from_config
 from sqlalchemy import pool
 from schemes import SQLAlchemyBase
 from alembic import context
 
+DATABASE_SETTINGS = ("POSTGRES_USERNAME", "POSTGRES_PASSWORD", "POSTGRES_HOST", "POSTGRES_PORT", "POSTGRES_DB")
+
+
+def database_url() -> str:
+    """The database URL, built from the same POSTGRES_* settings the application uses.
+
+    Locally they come from the repository's .env; in Docker, from the environment.
+    """
+    load_dotenv(find_dotenv(usecwd=True))
+    missing = [name for name in DATABASE_SETTINGS if not os.environ.get(name)]
+    if missing:
+        raise RuntimeError(f"Cannot run migrations: set {', '.join(missing)} (see .env.example)")
+    env = os.environ
+    return (
+        f"postgresql://{quote_plus(env['POSTGRES_USERNAME'])}:{quote_plus(env['POSTGRES_PASSWORD'])}"
+        f"@{env['POSTGRES_HOST']}:{env['POSTGRES_PORT']}/{quote_plus(env['POSTGRES_DB'])}"
+    )
+
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
+config.set_main_option("sqlalchemy.url", database_url().replace("%", "%%"))
 
 # Interpret the config file for Python logging.
 # This line sets up loggers basically.
