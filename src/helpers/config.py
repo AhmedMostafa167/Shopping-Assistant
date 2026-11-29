@@ -50,9 +50,10 @@ class Settings(BaseSettings):
             )
         return self
 
-    class Config(SettingsConfigDict):
-        env_file = ".env"
-        
+    # One .env serves the application and the Docker Compose stack, so keys meant for other
+    # services (GRAFANA_ADMIN_PASSWORD) are ignored here rather than rejected.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
     
 def get_settings():
     return Settings()

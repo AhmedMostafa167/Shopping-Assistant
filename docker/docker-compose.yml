@@ -15,8 +15,12 @@ services:
     depends_on:
       pgvector:
         condition: service_healthy
+    # The same .env as a local run; only the database address differs inside the stack.
     env_file:
-      - ./env/.env.app
+      - ../.env
+    environment:
+      POSTGRES_HOST: pgvector
+      POSTGRES_PORT: "5432"
 # nginx
   nginx:
     image: nginx:stable-alpine3.20-perl
@@ -38,13 +42,16 @@ services:
       - "5432:5432"
     volumes:
       - pgvector:/var/lib/postgresql
-    env_file:
-      - ./env/.env.postgres
+    # Each service gets only the settings it needs, read from .env via --env-file.
+    environment:
+      POSTGRES_USER: ${POSTGRES_USERNAME:?set POSTGRES_USERNAME in .env and run compose with --env-file .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env and run compose with --env-file .env}
+      POSTGRES_DB: ${POSTGRES_DB:?set POSTGRES_DB in .env and run compose with --env-file .env}
     networks:
       - backend
     restart: always
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USERNAME}"]
       interval: 5s
       timeout: 5s
       retries: 5
@@ -56,8 +63,10 @@ services:
     container_name: postgres-exporter
     ports:
       - "9187:9187"
-    env_file:
-      - ./env/.env.postgres-exporter
+    environment:
+      DATA_SOURCE_URI: pgvector:5432/postgres?sslmode=disable
+      DATA_SOURCE_USER: ${POSTGRES_USERNAME}
+      DATA_SOURCE_PASS: ${POSTGRES_PASSWORD}
     depends_on:
       - pgvector
     networks:
@@ -93,8 +102,10 @@ services:
       - grafana_data:/var/lib/grafana
       - ./grafana/provisioning:/etc/grafana/provisioning:ro
       - ./grafana/dashboards:/var/lib/grafana/dashboards:ro
-    env_file:
-      - ./env/.env.grafana
+    environment:
+      GF_SECURITY_ADMIN_USER: admin
+      GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:-admin}
+      GF_USERS_ALLOW_SIGN_UP: "false"
     depends_on:
       - prometheus
     networks:

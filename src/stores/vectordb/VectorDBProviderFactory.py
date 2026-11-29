@@ -11,12 +11,12 @@ class VectorDBProviderFactory:
         
         
     def create(self, provider: str = VectorDBEnums.PGVECTOR.value):
-        
-        
-        if provider == VectorDBEnums.PGVECTOR.value:
+        # Any letter case is accepted; an unknown name fails at startup instead of returning None.
+        if provider.strip().lower() == VectorDBEnums.PGVECTOR.value:
             return PGVectorProvider(
                 self.db_client,
                 default_vector_size=self.config.EMBEDDING_MODEL_SIZE,
                 # Must match the operator used in search (<=> is cosine distance).
                 distance_method=PGVectorDistanceMethodEnums.COSINE.value,
                 )
+        raise ValueError(f"No vector database provider named {provider!r}; supported: {VectorDBEnums.PGVECTOR.value}")

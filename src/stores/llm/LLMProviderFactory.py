@@ -6,20 +6,24 @@ class LLMProviderFactory:
         self.config = config
     
     def create(self, provider: str = LLMEnums.COHERE.value):
-        if provider == LLMEnums.COHERE.value:
+        # Any letter case is accepted ("CoHere" was in the example settings). A name with no
+        # provider fails here, at startup, instead of returning None and crashing later.
+        name = provider.strip().upper()
+        if name == LLMEnums.COHERE.value:
             return LangChainCohereProvider(
                 api_key=self.config.COHERE_API_KEY,
                 default_input_max_characters=self.config.DEFAULT_INPUT_MAX_CHARACTERS,
                 default_generation_max_output_tokens=self.config.DEFAULT_GENERATION_MAX_OUTPUT_TOKENS,
                 default_generation_temperature=self.config.DEFAULT_GENERATION_TEMPERATURE
             )
-        elif provider == LLMEnums.GROQ.value:
+        if name == LLMEnums.GROQ.value:
             return LangChainGroqProvider(
                 api_key=getattr(self.config, "GROQ_API_KEY", ""),
                 default_input_max_characters=self.config.DEFAULT_INPUT_MAX_CHARACTERS,
                 default_generation_max_output_tokens=self.config.DEFAULT_GENERATION_MAX_OUTPUT_TOKENS,
                 default_generation_temperature=self.config.DEFAULT_GENERATION_TEMPERATURE
             )
-            
-            
-        
+        raise ValueError(
+            f"No LLM provider named {provider!r}; supported: {LLMEnums.COHERE.value}, {LLMEnums.GROQ.value}"
+        )
+

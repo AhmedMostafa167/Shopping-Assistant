@@ -3,6 +3,7 @@
 One line per bug fixed or surprise found, newest first:
 `date · area · what broke → root cause → how to spot it next time`
 
+- 2026-11-29 · config · Adding a key only Docker Compose uses (`GRAFANA_ADMIN_PASSWORD`) to `.env` stopped the app from starting → pydantic-settings rejects unknown keys in its env file by default → when one `.env` serves several services, set `extra="ignore"` and keep required settings required, so missing ones still fail loudly.
 - 2026-11-29 · docker · Six weeks later every image and volume was gone, including the restored catalogue → Docker Desktop's update or cleanup removed them; a named volume is not a backup → keep a `pg_dump` outside Docker (it saved us here) and check `docker volume inspect <name>` for a creation date before trusting that old data is still there.
 - 2026-11-29 · database · On a fresh database, 3 of 4 Uvicorn workers crashed at startup → every worker ran `CREATE EXTENSION IF NOT EXISTS vector` at the same moment, and `IF NOT EXISTS` is not safe when two sessions run it concurrently → do one-time setup in a migration, which runs once before the workers start; test startup against an empty database.
 - 2026-11-29 · docker, config · The README quick start failed on a clean clone: the Dockerfile copied a gitignored `alembic.ini`, `.env.example` had no `EMBEDDING_MODEL`, and `LLM_BACKEND="CoHere"` never matched `"COHERE"` → local gitignored files and a hand-edited `.env` hid all three → build and start the app from a fresh clone, in CI, not only from your working copy.
