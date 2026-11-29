@@ -167,6 +167,8 @@ async def chat(request: Request, body: ChatRequest):
 
         response = result["messages"][-1].content
         products = products_from_turn(result["messages"])
+        model = result.get("model")
+        prompt_version = result.get("prompt_version")
         chat_turn.update(output=response)
         trace_id = langfuse.get_current_trace_id()
 
@@ -180,6 +182,8 @@ async def chat(request: Request, body: ChatRequest):
         response=response,
         trace_id=trace_id,
         products=products,
+        model=model,
+        prompt_version=prompt_version,
     )
 
 

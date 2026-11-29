@@ -28,6 +28,10 @@ class PrometheusMiddleware(BaseHTTPMiddleware):
         # each username or asset does not become a separate time series.
         route = request.scope.get("route")
         path = getattr(route, "path", request.url.path)
+        # Health probes arrive every few seconds from Docker; counted as traffic they would
+        # inflate request rates and dilute error rates on the dashboard.
+        if path.startswith("/health"):
+            return response
         REQUEST_COUNT.labels(method=request.method, path=path, status=str(response.status_code)).inc()
         REQUEST_LATENCY.labels(method=request.method, path=path, status=str(response.status_code)).observe(process_time)
         return response

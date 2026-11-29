@@ -28,6 +28,10 @@ class ChatResponse(BaseModel):
     trace_id: str | None = None
     # Products the agent's tools returned in this turn, for the client to show as cards.
     products: list[ProductCard] = []
+    # What produced the reply: the generation model and the system prompt version (None when
+    # the local fallback prompt was served because the registry could not be reached).
+    model: str | None = None
+    prompt_version: int | None = None
 
 
 class FeedbackRequest(BaseModel):

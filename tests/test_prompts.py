@@ -122,14 +122,14 @@ def run_first_turn(prompt_registry, monkeypatch):
         monkeypatch.setattr(graph_module, factory, lambda dependency: _noop_tool)
     chat_model = RecordingChatModel()
     graph = graph_module.build_graph(
-        SimpleNamespace(chat_model=chat_model),
+        SimpleNamespace(chat_model=chat_model, generation_model_id="test-model"),
         None,
         None,
         checkpointer=None,
         prompt_registry=prompt_registry,
     )
-    asyncio.run(graph.ainvoke({"messages": [("user", "hi")]}))
-    return [message.content for message in chat_model.calls[0]]
+    state = asyncio.run(graph.ainvoke({"messages": [("user", "hi")]}))
+    return [message.content for message in chat_model.calls[0]], state
 
 
 def _noop_tool() -> str:
@@ -148,13 +148,18 @@ def test_the_agent_sends_the_registry_prompts_to_the_model(monkeypatch):
         graph_module, "propagate_attributes", lambda prompt: _NullContext()
     )
 
-    sent = run_first_turn(registry, monkeypatch)
+    sent, state = run_first_turn(registry, monkeypatch)
 
     assert sent == ["SYSTEM FROM LANGFUSE", "FIRST TURN FROM LANGFUSE", "hi"]
+    # The reply records what produced it.
+    assert state["model"] == "test-model"
+    assert state["prompt_version"] == 3
 
 
 def test_the_agent_sends_the_local_prompts_without_a_registry(monkeypatch):
-    sent = run_first_turn(None, monkeypatch)
+    sent, state = run_first_turn(None, monkeypatch)
+
+    assert state["prompt_version"] is None  # the local fallback has no registry version
 
     assert sent == [
         LOCAL_PROMPTS[SYSTEM_PROMPT_NAME],
