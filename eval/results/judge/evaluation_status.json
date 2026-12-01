@@ -1,0 +1,7 @@
+{
+  "retrieval_status": "complete",
+  "judge_status": "complete",
+  "retrieval_results": "retrieval_results.csv",
+  "retrieval_metrics": "retrieval_metrics.json",
+  "judge_scores": "judge_scores.csv"
+}

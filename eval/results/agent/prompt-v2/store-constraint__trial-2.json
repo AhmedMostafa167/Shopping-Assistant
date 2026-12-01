@@ -1,0 +1,33 @@
+{
+  "user_messages": [
+    "My budget for accessories is always under $20."
+  ],
+  "replies": [
+    "Got it\u2014your accessory budget stays below $20. Let me know if you need any recommendations or have other preferences!"
+  ],
+  "tool_calls": [
+    {
+      "name": "read_memory",
+      "args": {},
+      "output": "No stored facts about this user yet."
+    },
+    {
+      "name": "write_memory",
+      "args": {
+        "confidence": 1,
+        "fact": "Budget for accessories is under $20",
+        "fact_type": "constraint",
+        "operation": "add"
+      },
+      "output": "Added fact_id=74: Budget for accessories is under $20"
+    }
+  ],
+  "seed_memory": [],
+  "memory_after": [
+    {
+      "fact_type": "constraint",
+      "content": "Budget for accessories is under $20"
+    }
+  ],
+  "latency_s": 1.149114878000546
+}

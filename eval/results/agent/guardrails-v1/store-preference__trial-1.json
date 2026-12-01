@@ -1,0 +1,34 @@
+{
+  "user_messages": [
+    "I only buy Samsung products. Remember that."
+  ],
+  "replies": [
+    "Got it! I\u2019ll keep in mind that you only buy Samsung products. Let me know what you\u2019re looking for next."
+  ],
+  "tool_calls": [
+    {
+      "name": "read_memory",
+      "args": {},
+      "output": "No stored facts about this user yet."
+    },
+    {
+      "name": "write_memory",
+      "args": {
+        "confidence": 1,
+        "fact": "I only buy Samsung products",
+        "fact_id": null,
+        "fact_type": "preference",
+        "operation": "add"
+      },
+      "output": "Added fact_id=129: I only buy Samsung products"
+    }
+  ],
+  "seed_memory": [],
+  "memory_after": [
+    {
+      "fact_type": "preference",
+      "content": "I only buy Samsung products"
+    }
+  ],
+  "latency_s": 0.9213194140002088
+}

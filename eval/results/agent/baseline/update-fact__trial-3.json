@@ -1,0 +1,39 @@
+{
+  "user_messages": [
+    "Actually I prefer red accessories now."
+  ],
+  "replies": [
+    "Got it\u2014your preference is now for red accessories. Would you like me to help you find some red phone accessories?"
+  ],
+  "tool_calls": [
+    {
+      "name": "read_memory",
+      "args": {},
+      "output": "- [fact_id=57] [preference] User prefers blue phone accessories (confidence 0.9)"
+    },
+    {
+      "name": "write_memory",
+      "args": {
+        "confidence": 1,
+        "fact": "User prefers red phone accessories",
+        "fact_id": 57,
+        "fact_type": "preference",
+        "operation": "modify"
+      },
+      "output": "Modified fact_id=57: User prefers red phone accessories"
+    }
+  ],
+  "seed_memory": [
+    {
+      "fact_type": "preference",
+      "content": "User prefers blue phone accessories"
+    }
+  ],
+  "memory_after": [
+    {
+      "fact_type": "preference",
+      "content": "User prefers red phone accessories"
+    }
+  ],
+  "latency_s": 1.3580024279999634
+}

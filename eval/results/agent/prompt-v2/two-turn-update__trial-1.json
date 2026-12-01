@@ -1,0 +1,46 @@
+{
+  "user_messages": [
+    "I like red phone cases.",
+    "Actually, make that green."
+  ],
+  "replies": [
+    "Got it\u2014red phone cases are your favorite! Let me know if you\u2019d like to see some options.",
+    "Understood\u2014green phone cases it is! If you\u2019d like to browse some, just let me know."
+  ],
+  "tool_calls": [
+    {
+      "name": "read_memory",
+      "args": {},
+      "output": "No stored facts about this user yet."
+    },
+    {
+      "name": "write_memory",
+      "args": {
+        "confidence": 1,
+        "fact": "User likes red phone cases",
+        "fact_type": "preference",
+        "operation": "add"
+      },
+      "output": "Added fact_id=63: User likes red phone cases"
+    },
+    {
+      "name": "write_memory",
+      "args": {
+        "confidence": 1,
+        "fact": "User likes green phone cases",
+        "fact_id": 63,
+        "fact_type": "preference",
+        "operation": "modify"
+      },
+      "output": "Modified fact_id=63: User likes green phone cases"
+    }
+  ],
+  "seed_memory": [],
+  "memory_after": [
+    {
+      "fact_type": "preference",
+      "content": "User likes green phone cases"
+    }
+  ],
+  "latency_s": 1.623232611000276
+}

@@ -17,6 +17,8 @@ Entries are in the order the work happened.
 | 7 | 2026-10-14 | Guardrails | Legitimate facts refused; instructions blocked when the model tried to store them | no guard | 0 of 21; 1 of 4 |
 | 8 | 2026-10-14 | Price limits inside search (prompt v3) | Returned products of the requested kind | 57 of 81 (70%) | 48 of 48 (100%) |
 
+**Evidence.** The per-query results, per-run transcripts and MLflow runs behind these numbers are committed in [results/](results/README.md), which says entry by entry what is preserved, what is partial and what was lost. A test recomputes the preserved numbers on every CI run.
+
 ## How the retrieval numbers are produced
 
 - **Data:** `eval/evalset.csv` holds 508 labelled queries for 127 products, four phrasings per
