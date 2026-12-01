@@ -11,7 +11,6 @@ import asyncio
 import csv
 import json
 import os
-import subprocess
 import time
 from pathlib import Path
 
@@ -21,6 +20,7 @@ os.environ["LANGFUSE_TRACING_ENABLED"] = "false"
 from sqlalchemy import text as sql_text  # noqa: E402
 
 from helpers.config import get_settings  # noqa: E402
+from lineage import data_version, git_state, write_run_record  # noqa: E402
 from main import app, lifespan  # noqa: E402
 from models.enums.DataBaseEnums import DataBaseEnums  # noqa: E402
 from retrieval_metrics import (  # noqa: E402
@@ -53,6 +53,16 @@ def load_queries(mode: str, subset: str) -> list[dict]:
     if mode == "hybrid_rerank" or subset == "rerank":
         selected = rerank_subset(selected)
     return selected
+
+
+def save_relevant_ids(out_dir: Path, strict: dict, with_twins: dict) -> None:
+    """Keep the labelled answers beside the results, so the metrics can be recomputed from
+    the saved files alone, without the database."""
+    path = out_dir / "relevant_ids.json"
+    saved = json.loads(path.read_text()) if path.exists() else {}
+    for source_id in with_twins:
+        saved[source_id] = {"strict": sorted(strict.get(source_id, ())), "with_duplicates": sorted(with_twins[source_id])}
+    path.write_text(json.dumps(dict(sorted(saved.items())), indent=1) + "\n")
 
 
 async def load_relevant_ids(source_ids: list[str]) -> tuple[dict, dict]:
@@ -140,6 +150,7 @@ async def run(args) -> tuple[dict, list[dict]]:
 
     async with lifespan(app):
         strict_ids, twin_ids = await load_relevant_ids([q["product_id"] for q in queries])
+        save_relevant_ids(out_dir, strict_ids, twin_ids)
         with results_path.open("a") as handle:
             for item in queries:
                 if item["query"] in done:
@@ -188,12 +199,9 @@ def log_to_mlflow(args, metrics: dict) -> None:
     settings = get_settings()
     mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
     mlflow.set_experiment(args.experiment)
-    try:
-        git_commit = subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
-    except Exception:
-        git_commit = "unknown"
     with mlflow.start_run(run_name=args.run_name or f"{args.mode}-{args.subset}"):
-        mlflow.set_tag("git_commit", git_commit)
+        mlflow.set_tag("git_commit", git_state()["git_commit"])
+        mlflow.set_tag("data_version", data_version(EVALSET))
         mlflow.log_params({
             "mode": args.mode,
             "subset": args.subset,
@@ -215,7 +223,7 @@ def main() -> None:
     parser.add_argument("--category-name", default=DataBaseEnums.DEFAULT_CATEGORY_NAME.value)
     parser.add_argument("--experiment", default="retrieval-stages")
     parser.add_argument("--run-name")
-    parser.add_argument("--output-dir", default="eval_outputs")
+    parser.add_argument("--output-dir", default="eval/results/retrieval")
     parser.add_argument("--no-mlflow", action="store_true")
     parser.add_argument("--judge-limit", type=int, default=0,
                         help="Also have an LLM judge the top results of this many queries")
@@ -225,6 +233,14 @@ def main() -> None:
     metrics, samples = asyncio.run(run(args))
     if samples:
         metrics.update(judge_relevance(samples))
+    settings = get_settings()
+    write_run_record(
+        Path(args.output_dir) / results_filename(args.mode, args.subset).replace(".jsonl", ".run.json"),
+        mode=args.mode, subset=args.subset, top_k=args.top_k, category=args.category_name,
+        embedding_model=settings.EMBEDDING_MODEL,
+        reranking_model=settings.RERANKING_MODEL if args.mode == "hybrid_rerank" else None,
+        data_version=data_version(EVALSET), metrics=metrics,
+    )
     if not args.no_mlflow:
         log_to_mlflow(args, metrics)
 
