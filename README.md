@@ -103,7 +103,14 @@ docker compose --env-file .env -f docker/docker-compose.yml up --build -d
 
 This starts the API, PostgreSQL with pgvector, Nginx, Prometheus and Grafana. The first start takes about a minute; the stack is ready when `curl http://localhost:8000/health/ready` returns `{"status":"ready","database":"ok"}`. The API is then at <http://localhost:8000/api/v1/> with interactive documentation at `/docs`, and Grafana at <http://localhost:3000>.
 
-The database starts empty; load the catalogue as described in [Catalogue ingestion](docs/running.md#catalogue-ingestion). To run without Docker or start the Gradio storefront demo, see [Running, configuring and integrating](docs/running.md); for the stack itself, [docker/README.md](docker/README.md).
+The database starts empty. Load the 12,730-product catalogue and its embeddings, with no API key (needs [DVC](https://dvc.org)):
+
+```bash
+dvc pull
+PYTHONPATH=src uv run python scripts/load_catalogue.py
+```
+
+Both come from a DVC pipeline that rebuilds them from a pinned dataset revision; see [Catalogue ingestion](docs/running.md#catalogue-ingestion). To run without Docker or start the Gradio storefront demo, see [Running, configuring and integrating](docs/running.md); for the stack itself, [docker/README.md](docker/README.md).
 
 ```bash
 # Tests: no API key or database needed

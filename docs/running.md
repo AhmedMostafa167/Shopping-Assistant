@@ -178,6 +178,34 @@ Runs hybrid search with reranking and returns product rows as JSON, with `NaN` v
 
 ## Catalogue ingestion
 
+### The published catalogue (DVC)
+
+The demo catalogue and its embeddings are versioned with [DVC](https://dvc.org) and published in the public
+Hugging Face dataset [Ahmed167/amazon-products-agentic-rag](https://huggingface.co/datasets/Ahmed167/amazon-products-agentic-rag),
+which is the repository's DVC remote. Loading them needs no API key:
+
+```bash
+uv tool install dvc                                    # once
+dvc pull                                               # data/catalogue/*.csv and data/embeddings/*.parquet
+PYTHONPATH=src uv run python scripts/load_catalogue.py # into an empty, migrated database
+```
+
+`load_catalogue.py` stores them through the application's own models, builds the vector index, and refuses
+embeddings made by a different model or size than `EMBEDDING_MODEL` and `EMBEDDING_MODEL_SIZE`.
+
+They are produced by the pipeline in `dvc.yaml`, with its inputs in `params.yaml`:
+
+| Stage | Output | What it does |
+| --- | --- | --- |
+| `build_catalogue` | `data/catalogue/electronics_cellphones.csv` | Streams the Amazon Products 2023 dataset at a pinned revision, keeps the Electronics and Cell Phones categories, and drops the rows the application's product validation rejects (13, missing a store or a description). The result is byte-identical to the catalogue the evaluations used. |
+| `embed` | `data/embeddings/electronics_cellphones.parquet` | Embeds every product with the application's Cohere client and records the model in the file. Needs `COHERE_API_KEY`; about $0.25. |
+
+`dvc repro` reruns only the stages whose code, parameters or inputs changed; `dvc.lock` records which inputs
+produced which outputs. DVC cannot upload to Hugging Face, so after a rebuild, `uv run --group dev python
+scripts/push_data.py` uploads the new outputs (needs a write token from `huggingface-cli login`).
+
+### Loading your own catalogue through the API
+
 ```mermaid
 flowchart LR
     f["Catalogue file"] --> up["Upload"] --> val["Validate rows"] --> st["Store products"] --> em["Embed title and description"] --> idx["pgvector table + HNSW index"]

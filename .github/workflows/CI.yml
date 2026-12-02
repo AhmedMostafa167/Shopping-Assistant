@@ -45,6 +45,46 @@ jobs:
       - name: Run tests
         run: uv run pytest -q
 
+  data:
+    name: Catalogue from the public DVC remote
+    needs: test
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: pgvector/pgvector:0.8.6-pg18-trixie
+        env:
+          POSTGRES_USER: postgres
+          POSTGRES_PASSWORD: postgres
+          POSTGRES_DB: shopping_assistant
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: astral-sh/setup-uv@v5
+        with:
+          version: "0.11.26"
+          enable-cache: true
+      - name: Install dependencies and DVC
+        run: |
+          uv sync --group dev
+          uv tool install dvc==3.67.1
+      # No credentials: this is what a reviewer gets from the public remote.
+      - name: Pull the catalogue and embeddings
+        run: dvc pull
+      - name: Use the example settings
+        run: cp .env.example .env
+      - name: Migrate an empty database and load the catalogue
+        run: |
+          (cd src/models/db_schemes/shopping_assistant && uv run alembic upgrade head)
+          PYTHONPATH=src uv run python scripts/load_catalogue.py
+      - name: Check every product and embedding arrived
+        run: |
+          counts=$(psql postgresql://postgres:postgres@localhost:5432/shopping_assistant -At -c \
+            "select (select count(*) from products) || ' ' || (select count(*) from table_1024_electronics_cellphones)")
+          echo "products and embeddings: $counts"
+          test "$counts" = "12730 12730"
+
   image:
     name: Docker image
     needs: test

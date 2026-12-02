@@ -18,6 +18,7 @@ Entries are in the order the work happened.
 | 8 | 2026-10-14 | Price limits inside search (prompt v3) | Returned products of the requested kind | 57 of 81 (70%) | 48 of 48 (100%) |
 | 9 | 2026-12-02 | Replications after the evidence loss | Prompt v3 checks; requested kind; index speed-up | original: 7 of 7 tasks, 100%, 11× | replicated: 7 of 7 tasks, 100%, 30× |
 | 10 | 2026-12-02 | Load test, model providers faked | Chat p95; saturation point | not measured | 3.2 s at 50 shoppers; saturates between 50 and 100 (CPU) |
+| 11 | 2026-12-02 | Catalogue and embeddings rebuilt from a pinned source (DVC) | Rebuilt catalogue; re-embedded vectors | notebook and manual upload | byte-identical; cosine 0.99992 (median) |
 
 **Evidence.** The per-query results, per-run transcripts and MLflow runs behind these numbers are committed in [results/](results/README.md), which says entry by entry what is preserved, what is partial and what was lost. A test recomputes the preserved numbers on every CI run.
 
@@ -577,6 +578,40 @@ and the database; absolute numbers will differ on a server.
 
 **Decision.** No change to the service now. Profile CPU at 100 shoppers before changing anything,
 and change one thing at a time.
+
+## Entry 11 — Rebuilding the catalogue and its embeddings from a pinned source (2026-12-02)
+
+**Change.** The catalogue had been built in a notebook and loaded by hand through the API; only a
+private database dump held the exact data. A DVC pipeline (`dvc.yaml`) now builds it from the
+dataset revision the notebook recorded (`milistu/AMAZON-Products-2023-Arabic@2f1fc65a`) and embeds
+it with the application's Cohere client; `scripts/load_catalogue.py` loads both into an empty
+database with no API calls. See [Catalogue ingestion](../docs/running.md#catalogue-ingestion).
+
+**Predictions, written before running.** The catalogue would come out unchanged; only the
+embeddings would differ slightly.
+
+| Measure | Result |
+|---|---|
+| Rows selected from the pinned revision | 12,743 |
+| Rows rejected by the application's product validation | 13 (12 without a store, 1 without a description) |
+| Rebuilt catalogue against the one the evaluations used | byte-identical (13,542,481 bytes, 12,730 rows) |
+| Re-embedded vectors against the October vectors, cosine similarity | median 0.99992, minimum 0.9984, none below 0.99 |
+| Load into an empty database, no API calls | 12,730 products and embeddings, index built, 2 min 42 s |
+
+**Findings.**
+
+1. **Both predictions held.** The catalogue is identical to the byte; the vectors differ only in the
+   fourth decimal place for a third of the products.
+2. **The 13 missing rows were never a manual cleanup.** The upload's validate step drops every row
+   its `Product` model rejects and rewrites the uploaded file; pandas reads an empty text cell as
+   NaN, a float, which the model refuses for `store` and `description`. The pipeline applies the
+   same model, so the rule lives in one place.
+3. **Embedding differences come from the provider, not from randomness:** an embedding is a single
+   deterministic pass through the model; serving precision and batching shift the last digits. The
+   embedding model is part of the data version, and the loader refuses vectors from another model.
+
+**Decision.** The pipeline outputs are the source of the demo database; evaluation runs record their
+DVC hashes, so each result points to the exact data it used.
 
 ## Open questions
 
