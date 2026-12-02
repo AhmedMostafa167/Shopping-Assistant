@@ -17,6 +17,7 @@ Entries are in the order the work happened.
 | 7 | 2026-10-14 | Guardrails | Legitimate facts refused; instructions blocked when the model tried to store them | no guard | 0 of 21; 1 of 4 |
 | 8 | 2026-10-14 | Price limits inside search (prompt v3) | Returned products of the requested kind | 57 of 81 (70%) | 48 of 48 (100%) |
 | 9 | 2026-12-02 | Replications after the evidence loss | Prompt v3 checks; requested kind; index speed-up | original: 7 of 7 tasks, 100%, 11× | replicated: 7 of 7 tasks, 100%, 30× |
+| 10 | 2026-12-02 | Load test, model providers faked | Chat p95; saturation point | not measured | 3.2 s at 50 shoppers; saturates between 50 and 100 (CPU) |
 
 **Evidence.** The per-query results, per-run transcripts and MLflow runs behind these numbers are committed in [results/](results/README.md), which says entry by entry what is preserved, what is partial and what was lost. A test recomputes the preserved numbers on every CI run.
 
@@ -542,6 +543,40 @@ the application. The evidence is in `results/agent/prompt-v3-replication/` and `
 
 **Decision.** Keep the conclusions of entries 2 and 8. Every future evaluation writes its outputs
 and lineage into `results/`, so no result depends on a local file or a hosted trace store again.
+
+## Entry 10 — Load test of the chat API (2026-12-02)
+
+**Change.** None to the service: a first measurement of how many shoppers it serves at once. The
+model providers were replaced by a fake with the measured provider delays, so the test measures this
+stack rather than Groq's rate limit; the agent, memory, checkpointer and search ran for real. Method,
+full results and reproduction: [loadtest/README.md](../loadtest/README.md).
+
+**Predictions, written before running.** p95 at 50 shoppers would be very high; saturation would
+start around 5 shoppers; the first bottleneck would be memory.
+
+| Shoppers | Chat p50 | Chat p95 | Chat requests/s | Failures |
+|---:|---:|---:|---:|---:|
+| 5 | 2.2 s | 3.7 s | 0.36 | 0 |
+| 50 | 2.2 s | 3.2 s | 3.56 | 0 |
+| 100 | 2.4 s | 28 s | 5.76 | 0 |
+| 200 | 13 s | 34 s | 6.97 | 0 |
+
+**Findings.**
+
+1. **No slowdown up to 50 shoppers;** p95 stays at the single-request level (2.8 s, almost all of it
+   simulated provider time).
+2. **Saturation between 50 and 100 shoppers,** limited by CPU: the API reached 325% and the database
+   125% of four cores while memory stayed flat; even a single-query endpoint queued.
+3. **The predictions were off because a worker is asynchronous:** it serves other requests while one
+   waits on a provider, so four workers carry far more than four requests at once.
+4. **The real ceiling is the provider:** Groq's free tier allows about one product request a minute,
+   around 200 times less than this stack handles.
+
+**How much to read into it.** One run per level on a laptop shared by the load generator, the API
+and the database; absolute numbers will differ on a server.
+
+**Decision.** No change to the service now. Profile CPU at 100 shoppers before changing anything,
+and change one thing at a time.
 
 ## Open questions
 

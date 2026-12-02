@@ -1,0 +1,104 @@
+time,container,cpu,memory
+15:32:44,fastapi,56.61%,1015MiB / 4.805GiB
+15:32:44,nginx,0.00%,8.227MiB / 4.805GiB
+15:32:44,pgvector,0.45%,299.5MiB / 4.805GiB
+15:32:44,postgres-connections,20,
+15:32:53,fastapi,191.46%,1009MiB / 4.805GiB
+15:32:53,nginx,5.11%,11.6MiB / 4.805GiB
+15:32:53,pgvector,51.68%,368.5MiB / 4.805GiB
+15:32:53,postgres-connections,64,
+15:33:01,fastapi,253.53%,1003MiB / 4.805GiB
+15:33:01,nginx,2.27%,12.05MiB / 4.805GiB
+15:33:01,pgvector,93.83%,296.2MiB / 4.805GiB
+15:33:01,postgres-connections,29,
+15:33:10,fastapi,216.10%,1002MiB / 4.805GiB
+15:33:10,nginx,0.86%,11.82MiB / 4.805GiB
+15:33:10,pgvector,85.12%,345.3MiB / 4.805GiB
+15:33:10,postgres-connections,40,
+15:33:20,fastapi,204.17%,1008MiB / 4.805GiB
+15:33:20,nginx,0.53%,11.95MiB / 4.805GiB
+15:33:20,pgvector,102.17%,373.5MiB / 4.805GiB
+15:33:20,postgres-connections,24,
+15:33:30,fastapi,158.35%,1008MiB / 4.805GiB
+15:33:30,nginx,1.99%,11.85MiB / 4.805GiB
+15:33:30,pgvector,31.80%,331.9MiB / 4.805GiB
+15:33:30,postgres-connections,24,
+15:33:36,fastapi,245.06%,1008MiB / 4.805GiB
+15:33:36,nginx,2.66%,9.914MiB / 4.805GiB
+15:33:36,pgvector,79.38%,332.7MiB / 4.805GiB
+15:33:36,postgres-connections,25,
+15:33:46,fastapi,249.58%,1010MiB / 4.805GiB
+15:33:46,nginx,1.10%,11.11MiB / 4.805GiB
+15:33:46,pgvector,46.25%,322.3MiB / 4.805GiB
+15:33:46,postgres-connections,24,
+15:33:55,fastapi,209.49%,1011MiB / 4.805GiB
+15:33:55,nginx,2.22%,11.18MiB / 4.805GiB
+15:33:55,pgvector,50.54%,333MiB / 4.805GiB
+15:33:55,postgres-connections,24,
+15:34:02,fastapi,127.38%,1009MiB / 4.805GiB
+15:34:02,nginx,1.65%,10.22MiB / 4.805GiB
+15:34:02,pgvector,119.23%,356.9MiB / 4.805GiB
+15:34:02,postgres-connections,39,
+15:34:12,fastapi,309.94%,1013MiB / 4.805GiB
+15:34:12,nginx,0.68%,11.39MiB / 4.805GiB
+15:34:12,pgvector,45.72%,329.3MiB / 4.805GiB
+15:34:12,postgres-connections,39,
+15:34:21,fastapi,206.77%,1005MiB / 4.805GiB
+15:34:21,nginx,0.14%,11.87MiB / 4.805GiB
+15:34:21,pgvector,78.72%,321.7MiB / 4.805GiB
+15:34:21,postgres-connections,24,
+15:34:28,fastapi,163.78%,1006MiB / 4.805GiB
+15:34:28,nginx,3.24%,10.89MiB / 4.805GiB
+15:34:28,pgvector,57.70%,329.6MiB / 4.805GiB
+15:34:28,postgres-connections,24,
+15:34:37,fastapi,267.17%,1007MiB / 4.805GiB
+15:34:37,nginx,2.52%,9.996MiB / 4.805GiB
+15:34:37,pgvector,51.94%,332.5MiB / 4.805GiB
+15:34:37,postgres-connections,24,
+15:34:47,fastapi,311.19%,1011MiB / 4.805GiB
+15:34:47,nginx,0.57%,11MiB / 4.805GiB
+15:34:47,pgvector,99.97%,373.1MiB / 4.805GiB
+15:34:47,postgres-connections,25,
+15:34:57,fastapi,183.76%,1006MiB / 4.805GiB
+15:34:57,nginx,0.53%,11.37MiB / 4.805GiB
+15:34:57,pgvector,169.58%,380.3MiB / 4.805GiB
+15:34:57,postgres-connections,25,
+15:35:03,fastapi,177.36%,1007MiB / 4.805GiB
+15:35:03,nginx,0.61%,11.61MiB / 4.805GiB
+15:35:03,pgvector,182.93%,361.7MiB / 4.805GiB
+15:35:03,postgres-connections,24,
+15:35:13,fastapi,154.44%,1007MiB / 4.805GiB
+15:35:13,nginx,2.88%,10.51MiB / 4.805GiB
+15:35:13,pgvector,41.02%,331.4MiB / 4.805GiB
+15:35:13,postgres-connections,24,
+15:35:22,fastapi,261.91%,1007MiB / 4.805GiB
+15:35:22,nginx,2.69%,10.07MiB / 4.805GiB
+15:35:22,pgvector,66.16%,338.1MiB / 4.805GiB
+15:35:22,postgres-connections,24,
+15:35:29,fastapi,207.67%,1008MiB / 4.805GiB
+15:35:29,nginx,0.95%,10.99MiB / 4.805GiB
+15:35:29,pgvector,55.83%,334.4MiB / 4.805GiB
+15:35:29,postgres-connections,24,
+15:35:39,fastapi,242.63%,1008MiB / 4.805GiB
+15:35:39,nginx,1.57%,9.973MiB / 4.805GiB
+15:35:39,pgvector,45.31%,337.5MiB / 4.805GiB
+15:35:39,postgres-connections,24,
+15:35:48,fastapi,233.67%,1009MiB / 4.805GiB
+15:35:48,nginx,1.81%,10.57MiB / 4.805GiB
+15:35:48,pgvector,58.28%,334.9MiB / 4.805GiB
+15:35:48,postgres-connections,25,
+15:35:57,fastapi,192.09%,1009MiB / 4.805GiB
+15:35:57,nginx,2.90%,10.91MiB / 4.805GiB
+15:35:57,pgvector,55.06%,336MiB / 4.805GiB
+15:35:57,postgres-connections,24,
+15:36:03,fastapi,159.68%,1008MiB / 4.805GiB
+15:36:03,nginx,1.83%,10.8MiB / 4.805GiB
+15:36:03,pgvector,151.81%,358.5MiB / 4.805GiB
+15:36:03,postgres-connections,25,
+15:36:12,fastapi,236.04%,1005MiB / 4.805GiB
+15:36:12,nginx,3.70%,10.62MiB / 4.805GiB
+15:36:12,pgvector,56.14%,344.8MiB / 4.805GiB
+15:36:12,postgres-connections,24,
+15:36:22,fastapi,235.87%,1016MiB / 4.805GiB
+15:36:22,nginx,2.55%,10.75MiB / 4.805GiB
+15:36:22,pgvector,73.56%,345.2MiB / 4.805GiB

@@ -56,6 +56,10 @@ curl http://localhost:8000/health/ready    # {"status":"ready","database":"ok"} 
 
 The image runs `alembic upgrade head` once, then starts four Uvicorn workers; the first start takes about 40 seconds. Docker marks the API healthy when `/health/ready` succeeds, and Nginx waits for that. `docker compose --env-file .env -f docker/docker-compose.yml down -v` also deletes the database, asset, Prometheus and Grafana volumes; use it only when data loss is acceptable.
 
+### Load test
+
+`loadtest/` holds a Locust test of the chat API that runs against the stack with the model providers replaced by a fake (`ALLOW_FAKE_PROVIDER`, `LLM_BACKEND=FAKE`), so it measures this service rather than the provider's rate limit. Method, results and how to run it: [loadtest/README.md](../loadtest/README.md).
+
 ## Configuration
 
 The application reads `.env` through `pydantic-settings`; `.env.example` lists every variable.
@@ -83,6 +87,7 @@ The application reads `.env` through `pydantic-settings`; `.env.example` lists e
 | `LANGFUSE_TRACING_ENABLED` | No | Turn tracing on. | `false` |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | With tracing | Langfuse project keys and region. | |
 | `LANGFUSE_PROMPT_LABEL` | No | Which prompt versions to serve. | `production` |
+| `ALLOW_FAKE_PROVIDER` | No | Allows `FAKE` as `LLM_BACKEND` or `GENERATION_BACKEND`, for load tests only. | `false` |
 | `GRAFANA_ADMIN_PASSWORD` | No | Grafana admin password in the Compose stack; the application ignores it. | `admin` |
 
 Never commit `.env` or API keys.
