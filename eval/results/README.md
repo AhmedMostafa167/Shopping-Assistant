@@ -14,14 +14,14 @@ Each new evaluation run writes its outputs here, with a `run.json` that records 
 | --- | --- | --- | --- | --- |
 | 0 | First evaluation: right product in the top 10 for 50% of 50 queries, MRR 0.47 | `judge/` (per-query results, judge scores, metrics); MLflow run `cohere-judge-run` | 2b2fdf5 | Preserved |
 | 1 | 12,730 of 12,730 products embedded | Not a file: countable in the database dump (`backups/shopping_assistant.dump`, outside git) | — | Verifiable from the dump |
-| 2 | Vector index: median search 35 ms → 3.1 ms | Not saved | — | Lost; to be re-measured |
+| 2 | Vector index: median search 35 ms → 3.1 ms | Original timings not saved. Re-measured on 2026-12-02 (entry 9): `index/benchmark.jsonl`, `index/benchmark.run.json` | 1cf783a | Replicated: 483 → 15.8 ms on a laptop, 99.4% of exact results kept |
 | 3 | Search stages on 127 queries | `retrieval/retrieval__{keyword,vector,hybrid}__all.jsonl`; MLflow runs `keyword-all`, `vector-all`, `hybrid-all` | a587445 | Preserved, recomputes exactly |
 | 3 | LLM judge rated the top 5 hybrid results relevant for 0.97 of 30 queries | Not saved | — | Lost |
 | 4 | Reranking on 40 queries | `retrieval/retrieval__{keyword__rerank,hybrid__rerank,hybrid_rerank__all}.jsonl`; MLflow runs `keyword-rerank`, `hybrid-rerank`, `hybrid_rerank-all` | a587445 | Preserved, recomputes exactly |
 | 5, 6 | Agent baseline (prompt v1) and prompt v2, 12 tasks × 3 runs | `agent/baseline/`, `agent/prompt-v2/` (every run's transcript, tool calls and memory, plus the summary); MLflow runs `baseline`, `prompt-v2` | a587445, e808260 | Preserved, re-scores to the log |
 | 7 | Guardrails, before | `agent/guardrails-baseline/`; MLflow run `guardrails-baseline` | b1f76ee | Preserved, re-scores to the log |
 | 7 | Guardrails, after | `agent/guardrails-v1/`: 22 of the 27 runs, no summary | — | Partial |
-| 8 | Prompt v3, 7 tasks × 3 runs | Not saved | — | Lost; being re-run as a replication |
+| 8 | Prompt v3, 7 tasks × 3 runs | Original runs not saved. Replicated on 2026-12-02 (entry 9): `agent/prompt-v3-replication/` | 1cf783a | Replicated: 7 of 7 tasks, 54 of 54 products of the requested kind |
 
 `mlflow_runs.csv` lists every run in the local MLflow store, with its parameters, metrics and the
 commit that produced it. It was written by `scripts/export_mlflow_runs.py`. One run is not in it:

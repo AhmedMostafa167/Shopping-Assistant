@@ -16,6 +16,7 @@ Entries are in the order the work happened.
 | 6 | 2026-10-12 | Prompt version 2 | Tasks passed in all 3 runs | 7 of 12 | 12 of 12 |
 | 7 | 2026-10-14 | Guardrails | Legitimate facts refused; instructions blocked when the model tried to store them | no guard | 0 of 21; 1 of 4 |
 | 8 | 2026-10-14 | Price limits inside search (prompt v3) | Returned products of the requested kind | 57 of 81 (70%) | 48 of 48 (100%) |
+| 9 | 2026-12-02 | Replications after the evidence loss | Prompt v3 checks; requested kind; index speed-up | original: 7 of 7 tasks, 100%, 11× | replicated: 7 of 7 tasks, 100%, 30× |
 
 **Evidence.** The per-query results, per-run transcripts and MLflow runs behind these numbers are committed in [results/](results/README.md), which says entry by entry what is preserved, what is partial and what was lost. A test recomputes the preserved numbers on every CI run.
 
@@ -486,6 +487,61 @@ it.
 container in the middle of the evaluation and cut its connections. The runner stopped after
 two failures as designed and lost nothing. While an evaluation runs, start single services
 with `docker compose up -d --no-deps <service>`.
+
+## Entry 9 — Replicating the results whose evidence was lost (2026-12-02)
+
+**Why.** A course review asked for the evidence behind this log. The raw runs of entry 8 and the
+index timings of entry 2 had not been kept (see [results/](results/README.md)). Both were run again,
+as replications next to the original numbers, not as replacements. Everything else that survived
+recomputes from its saved files: the six retrieval runs to the last digit, the agent runs to the
+numbers in entries 5 to 7.
+
+**Predictions, written before running.** Prompt v3 would give results similar to the original;
+the index measurement would show the same.
+
+**Prompt v3, the same 7 tasks × 3 runs, served by Langfuse prompt version 3.**
+
+| Measure | Original (2026-10-14) | Replication |
+|---|---|---|
+| Tasks passed in all 3 runs | 7 of 7 | 7 of 7 |
+| Runs passing every check | 21 of 21 | 21 of 21 |
+| Returned products of the requested kind | 48 of 48 (100%) | 54 of 54 (100%) |
+
+The "requested kind" calculation had not been saved either; `eval/requested_kind.py` reconstructs it
+from its description (a keyword match on titles). On the saved prompt v2 runs it counts the same 81
+returned products as the original but finds 63 of the requested kind where the original found 57, so
+its keywords are slightly looser. Under one definition, v2 scores 63 of 81 (78%) and v3 54 of 54
+(100%): the improvement holds. A first version of the script counted bullet lines inside a product's
+description as products; checking the products that "did not match" found it.
+
+**Vector index, 100 searches with the application's query.** The query vectors are 100 catalogue
+products' own embeddings (the original used real queries), and the machine is a laptop under WSL, not
+the Codespace.
+
+| Measure | Original | Replication |
+|---|---|---|
+| Exact search, median | 35 ms | 483 ms |
+| Indexed search, median | 3.1 ms | 15.8 ms |
+| Speed-up | 11× | 30× |
+| Exact top-10 results kept | 99.7% (2 of 100 searches missed one) | 99.4% (6 of 100) |
+
+Measured inside PostgreSQL, a warm indexed search takes about 2 ms; the rest of the 15.8 ms is the
+round trip through Docker's port forwarding. Absolute times depend on the machine; the conclusion,
+a large speed-up for a small loss of exact results, replicates.
+
+**Getting a trustworthy number took three corrections to the benchmark,** each found because a
+result was implausible: alternating exact and indexed searches evicted the index from PostgreSQL's
+memory, so the first runs measured disk reads (both modes about 200 ms); a transaction around every
+query added two round trips; and psycopg prepares a query after five runs, and PostgreSQL kept the
+indexed plan after index scans were turned off, so the "exact" search took 6 ms. The benchmark now
+times each mode in its own block, without prepared statements, and checks each block's plan.
+
+**How much to read into it.** One replication of each, with three runs per agent task. Both runs
+recorded uncommitted changes in their lineage: the two new measurement scripts, which do not touch
+the application. The evidence is in `results/agent/prompt-v3-replication/` and `results/index/`.
+
+**Decision.** Keep the conclusions of entries 2 and 8. Every future evaluation writes its outputs
+and lineage into `results/`, so no result depends on a local file or a hosted trace store again.
 
 ## Open questions
 
