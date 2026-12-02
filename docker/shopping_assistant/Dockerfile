@@ -19,9 +19,10 @@ ENV PATH="/app/.venv/bin:$PATH"
 # Uvicorn runs several workers; Prometheus metrics are aggregated across them.
 ENV PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus-metrics
 
-# Ready means the API answers and reaches the database. The first start takes about 40 s
-# (migrations, then four workers importing their libraries), hence the start period.
-HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=3 \
+# Ready means the API answers and reaches the database. The first start takes 40 s to 2 min
+# (migrations, then four workers importing their libraries) depending on the machine. A long
+# start period costs nothing: the container turns healthy as soon as one check passes.
+HEALTHCHECK --interval=10s --timeout=5s --start-period=180s --retries=3 \
     CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=4)"
 
 COPY docker/shopping_assistant/entrypoint.sh /entrypoint.sh

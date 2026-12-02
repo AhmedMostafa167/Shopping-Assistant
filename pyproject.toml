@@ -47,6 +47,9 @@ dev = [
     "ruff>=0.16.9",
     "scikit-learn>=1.9.1",
 ]
+loadtest = [
+    "locust>=2.48.0",
+]
 
 [tool.uv.sources]
 torch = [{ index = "pytorch-cpu" }]

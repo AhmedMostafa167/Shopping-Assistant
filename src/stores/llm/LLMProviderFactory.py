@@ -1,4 +1,4 @@
-from .providers import LangChainCohereProvider, LangChainGroqProvider
+from .providers import FakeProvider, LangChainCohereProvider, LangChainGroqProvider
 from .LLMEnums import LLMEnums
 
 class LLMProviderFactory:
@@ -23,6 +23,11 @@ class LLMProviderFactory:
                 default_generation_max_output_tokens=self.config.DEFAULT_GENERATION_MAX_OUTPUT_TOKENS,
                 default_generation_temperature=self.config.DEFAULT_GENERATION_TEMPERATURE
             )
+        if name == LLMEnums.FAKE.value:
+            # Load tests only: refused unless explicitly allowed, so it cannot serve customers.
+            if not getattr(self.config, "ALLOW_FAKE_PROVIDER", False):
+                raise ValueError("The FAKE provider is for load tests; set ALLOW_FAKE_PROVIDER=true to use it")
+            return FakeProvider()
         raise ValueError(
             f"No LLM provider named {provider!r}; supported: {LLMEnums.COHERE.value}, {LLMEnums.GROQ.value}"
         )

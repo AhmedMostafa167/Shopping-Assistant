@@ -37,6 +37,8 @@ class Settings(BaseSettings):
     LANGFUSE_TRACING_ENVIRONMENT: str = "development"
     # Which prompt versions the app serves. Evaluation sets "staging" to test a candidate.
     LANGFUSE_PROMPT_LABEL: str = "production"
+    # Lets LLM_BACKEND / GENERATION_BACKEND be FAKE, for load tests only.
+    ALLOW_FAKE_PROVIDER: bool = False
 
     def database_url(self, driver: str = "postgresql") -> str:
         """The application database address; credentials are escaped for use in a URL."""
