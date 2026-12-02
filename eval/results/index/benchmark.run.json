@@ -1,0 +1,23 @@
+{
+  "data_version": "sha256:5b1c70d4d146cb40",
+  "environment": {
+    "cpu_count": 4,
+    "machine": "Linux-6.18.58.1-microsoft-standard-WSL2-x86_64-with-glibc2.39",
+    "note": "timings depend on the machine and on whether the index is in memory"
+  },
+  "git_commit": "1cf783a542a4c7b470b2920bf3544e357578a20c",
+  "git_dirty": true,
+  "index": "table_1024_electronics_cellphones_vector_idx",
+  "metrics": {
+    "exact_median_ms": 483.1964499971946,
+    "exact_p95_ms": 1833.3207200048491,
+    "exact_top10_kept": 0.994,
+    "index_median_ms": 15.783734997967258,
+    "index_p95_ms": 35.633509993203916,
+    "queries": 100,
+    "searches_missing_any_exact_result": 6
+  },
+  "query_selection": "the stored embeddings of 100 catalogue products, ordered by md5 of their id",
+  "recorded_at": "2026-12-02T00:37:12+00:00",
+  "table": "table_1024_electronics_cellphones"
+}

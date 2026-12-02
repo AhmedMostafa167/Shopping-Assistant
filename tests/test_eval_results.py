@@ -15,6 +15,7 @@ import pytest
 EVAL_DIR = Path(__file__).resolve().parents[1] / "eval"
 sys.path.insert(0, str(EVAL_DIR))
 from agent_checks import run_checks, summarize as summarize_agent  # noqa: E402
+from requested_kind import requested_kind  # noqa: E402
 from retrieval_metrics import first_relevant_rank, summarize as summarize_retrieval  # noqa: E402
 
 RESULTS = EVAL_DIR / "results"
@@ -85,6 +86,7 @@ def rescore(label: str) -> dict:
         ("baseline", 7, 12, 26, 36),  # entry 6: version 1, seven checks
         ("prompt-v2", 12, 12, 36, 36),  # entry 6: version 2
         ("guardrails-baseline", 2, 3, 8, 9),  # entry 7, "Before" column
+        ("prompt-v3-replication", 7, 7, 21, 21),  # entry 9
     ],
 )
 def test_saved_agent_runs_rescore_to_the_improvement_log(label, tasks_passed, tasks, runs_passed, runs):
@@ -92,3 +94,13 @@ def test_saved_agent_runs_rescore_to_the_improvement_log(label, tasks_passed, ta
 
     assert (summary["tasks_reliably_passed"], summary["tasks"]) == (tasks_passed, tasks)
     assert round(summary["trial_pass_rate"] * runs) == runs_passed
+
+
+@pytest.mark.parametrize("label, matching, returned", [
+    ("prompt-v2", 63, 81),  # entry 9: the same 81 products the original counted
+    ("prompt-v3-replication", 54, 54),  # entry 9
+])
+def test_returned_products_of_the_requested_kind(label, matching, returned):
+    result = requested_kind(RESULTS / "agent" / label)
+
+    assert (result["matching"], result["returned"]) == (matching, returned)
