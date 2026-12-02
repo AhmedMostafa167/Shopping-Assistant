@@ -1,0 +1,14 @@
+# Inputs of the DVC pipeline (dvc.yaml). Changing a value here makes `dvc repro` rebuild what
+# depends on it. Results never get written back here.
+catalogue:
+  dataset: milistu/AMAZON-Products-2023-Arabic
+  # The exact dataset version the catalogue was built from (recorded by the original notebook).
+  revision: 2f1fc65a9dbfd9e1be0d28b9a8279a307119961f
+  source_files: [meta_Electronics, meta_Cell_Phones_and_Accessories]
+  columns: [parent_asin, title, description, filename, store, average_rating, rating_number, price, image]
+  category: electronics_cellphones
+
+embeddings:
+  # Must match EMBEDDING_MODEL and EMBEDDING_MODEL_SIZE in .env; load_catalogue.py refuses otherwise.
+  model: embed-english-v3.0
+  size: 1024

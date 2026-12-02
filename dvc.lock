@@ -1,0 +1,62 @@
+schema: '2.0'
+stages:
+  build_catalogue:
+    cmd: PYTHONPATH=src python pipelines/build_catalogue.py
+    deps:
+    - path: pipelines/build_catalogue.py
+      hash: md5
+      md5: 67e9a32e0c3c3d3b4ac6b0f46b34a2a5
+      size: 2369
+    - path: src/controllers/PreprocessingController.py
+      hash: md5
+      md5: 79175c4b7a749597746a1e028ffad21b
+      size: 3093
+    params:
+      params.yaml:
+        catalogue:
+          dataset: milistu/AMAZON-Products-2023-Arabic
+          revision: 2f1fc65a9dbfd9e1be0d28b9a8279a307119961f
+          source_files:
+          - meta_Electronics
+          - meta_Cell_Phones_and_Accessories
+          columns:
+          - parent_asin
+          - title
+          - description
+          - filename
+          - store
+          - average_rating
+          - rating_number
+          - price
+          - image
+          category: electronics_cellphones
+    outs:
+    - path: data/catalogue/electronics_cellphones.csv
+      hash: md5
+      md5: 7e74a15c1c0efa2a80abc1c142f65fa5
+      size: 13542481
+  embed:
+    cmd: PYTHONPATH=src python pipelines/embed_catalogue.py
+    deps:
+    - path: data/catalogue/electronics_cellphones.csv
+      hash: md5
+      md5: 7e74a15c1c0efa2a80abc1c142f65fa5
+      size: 13542481
+    - path: pipelines/embed_catalogue.py
+      hash: md5
+      md5: 488e26e48d0d4c01772969a582db32bb
+      size: 2433
+    - path: src/stores/llm/providers/LangChainCohereProvider.py
+      hash: md5
+      md5: 1095bc453259f2f123455b8124ae1098
+      size: 9005
+    params:
+      params.yaml:
+        embeddings:
+          model: embed-english-v3.0
+          size: 1024
+    outs:
+    - path: data/embeddings/electronics_cellphones.parquet
+      hash: md5
+      md5: c787770874ea4b5658ac6e917aeedc8c
+      size: 24716379
