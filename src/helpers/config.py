@@ -1,3 +1,5 @@
+from urllib.parse import quote_plus
+
 from pydantic import model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -35,6 +37,15 @@ class Settings(BaseSettings):
     LANGFUSE_TRACING_ENVIRONMENT: str = "development"
     # Which prompt versions the app serves. Evaluation sets "staging" to test a candidate.
     LANGFUSE_PROMPT_LABEL: str = "production"
+    # Lets LLM_BACKEND / GENERATION_BACKEND be FAKE, for load tests only.
+    ALLOW_FAKE_PROVIDER: bool = False
+
+    def database_url(self, driver: str = "postgresql") -> str:
+        """The application database address; credentials are escaped for use in a URL."""
+        return (
+            f"{driver}://{quote_plus(self.POSTGRES_USERNAME)}:{quote_plus(self.POSTGRES_PASSWORD)}"
+            f"@{self.POSTGRES_HOST}:{self.POSTGRES_PORT}/{quote_plus(self.POSTGRES_DB)}"
+        )
 
     @property
     def langfuse_configured(self) -> bool:
@@ -50,9 +61,10 @@ class Settings(BaseSettings):
             )
         return self
 
-    class Config(SettingsConfigDict):
-        env_file = ".env"
-        
+    # One .env serves the application and the Docker Compose stack, so keys meant for other
+    # services (GRAFANA_ADMIN_PASSWORD) are ignored here rather than rejected.
+    model_config = SettingsConfigDict(env_file=".env", extra="ignore")
+
     
 def get_settings():
     return Settings()

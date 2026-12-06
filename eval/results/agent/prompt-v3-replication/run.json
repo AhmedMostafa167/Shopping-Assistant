@@ -1,0 +1,23 @@
+{
+  "data_version": "sha256:13a6da1c64329e61",
+  "description": "Replication of the prompt v3 evaluation (improvement log entry 8), whose raw runs were lost",
+  "generation_model": "openai/gpt-oss-20b",
+  "git_commit": "1cf783a542a4c7b470b2920bf3544e357578a20c",
+  "git_dirty": true,
+  "label": "prompt-v3-replication",
+  "prompt_label": "production",
+  "recorded_at": "2026-12-02T00:27:45+00:00",
+  "system_prompt_version": 3,
+  "tasks": [
+    "budget-limit",
+    "explicit-filters",
+    "no-duplicate-fact",
+    "not-in-catalogue",
+    "one-off-request",
+    "preference-plus-request",
+    "search-uses-memory"
+  ],
+  "tasks_reliably_passed": 7,
+  "trial_pass_rate": 1.0,
+  "trials": 3
+}

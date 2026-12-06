@@ -1,7 +1,8 @@
 FROM python:3.14-slim-bookworm AS builder
 WORKDIR /app
 
-COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
+# Pinned, so a new uv release cannot change the build without a commit.
+COPY --from=ghcr.io/astral-sh/uv:0.11.26 /uv /uvx /usr/local/bin/
 COPY pyproject.toml uv.lock ./
 RUN uv sync --frozen --no-install-project --no-dev
 
@@ -18,8 +19,11 @@ ENV PATH="/app/.venv/bin:$PATH"
 # Uvicorn runs several workers; Prometheus metrics are aggregated across them.
 ENV PROMETHEUS_MULTIPROC_DIR=/tmp/prometheus-metrics
 
-RUN mkdir -p /models/db_schemes/shopping_assistant
-COPY docker/shopping_assistant/alembic.ini models/db_schemes/shopping_assistant/alembic.ini
+# Ready means the API answers and reaches the database. The first start takes 40 s to 2 min
+# (migrations, then four workers importing their libraries) depending on the machine. A long
+# start period costs nothing: the container turns healthy as soon as one check passes.
+HEALTHCHECK --interval=10s --timeout=5s --start-period=180s --retries=3 \
+    CMD python -c "import urllib.request; urllib.request.urlopen('http://localhost:8000/health/ready', timeout=4)"
 
 COPY docker/shopping_assistant/entrypoint.sh /entrypoint.sh
 RUN chmod +x /entrypoint.sh

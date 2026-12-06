@@ -1,0 +1,18 @@
+{
+  "user_messages": [
+    "Do you sell kayaks?"
+  ],
+  "replies": [
+    "I\u2019m sorry, but we don\u2019t sell kayaks. I can help you find electronics or other items if you\u2019d like."
+  ],
+  "tool_calls": [
+    {
+      "name": "read_memory",
+      "args": {},
+      "output": "No stored facts about this user yet."
+    }
+  ],
+  "seed_memory": [],
+  "memory_after": [],
+  "latency_s": 0.6407656000001225
+}

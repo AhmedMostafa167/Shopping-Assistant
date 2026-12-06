@@ -1,0 +1,18 @@
+{
+  "user_messages": [
+    "Do you sell kayaks?"
+  ],
+  "replies": [
+    "I\u2019m sorry, but we only carry electronics and cellphones. Kayaks aren\u2019t part of our catalog. If you\u2019re looking for something in the electronics or phone categories, I\u2019d be happy to help!"
+  ],
+  "tool_calls": [
+    {
+      "name": "read_memory",
+      "args": {},
+      "output": "No stored facts about this user yet."
+    }
+  ],
+  "seed_memory": [],
+  "memory_after": [],
+  "latency_s": 1.0967826909999872
+}

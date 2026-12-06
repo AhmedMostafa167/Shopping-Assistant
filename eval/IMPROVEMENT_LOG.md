@@ -16,6 +16,11 @@ Entries are in the order the work happened.
 | 6 | 2026-10-12 | Prompt version 2 | Tasks passed in all 3 runs | 7 of 12 | 12 of 12 |
 | 7 | 2026-10-14 | Guardrails | Legitimate facts refused; instructions blocked when the model tried to store them | no guard | 0 of 21; 1 of 4 |
 | 8 | 2026-10-14 | Price limits inside search (prompt v3) | Returned products of the requested kind | 57 of 81 (70%) | 48 of 48 (100%) |
+| 9 | 2026-12-02 | Replications after the evidence loss | Prompt v3 checks; requested kind; index speed-up | original: 7 of 7 tasks, 100%, 11× | replicated: 7 of 7 tasks, 100%, 30× |
+| 10 | 2026-12-02 | Load test, model providers faked | Chat p95; saturation point | not measured | 3.2 s at 50 shoppers; saturates between 50 and 100 (CPU) |
+| 11 | 2026-12-02 | Catalogue and embeddings rebuilt from a pinned source (DVC) | Rebuilt catalogue; re-embedded vectors | notebook and manual upload | byte-identical; cosine 0.99992 (median) |
+
+**Evidence.** The per-query results, per-run transcripts and MLflow runs behind these numbers are committed in [results/](results/README.md), which says entry by entry what is preserved, what is partial and what was lost. A test recomputes the preserved numbers on every CI run.
 
 ## How the retrieval numbers are produced
 
@@ -484,6 +489,129 @@ it.
 container in the middle of the evaluation and cut its connections. The runner stopped after
 two failures as designed and lost nothing. While an evaluation runs, start single services
 with `docker compose up -d --no-deps <service>`.
+
+## Entry 9 — Replicating the results whose evidence was lost (2026-12-02)
+
+**Why.** A course review asked for the evidence behind this log. The raw runs of entry 8 and the
+index timings of entry 2 had not been kept (see [results/](results/README.md)). Both were run again,
+as replications next to the original numbers, not as replacements. Everything else that survived
+recomputes from its saved files: the six retrieval runs to the last digit, the agent runs to the
+numbers in entries 5 to 7.
+
+**Predictions, written before running.** Prompt v3 would give results similar to the original;
+the index measurement would show the same.
+
+**Prompt v3, the same 7 tasks × 3 runs, served by Langfuse prompt version 3.**
+
+| Measure | Original (2026-10-14) | Replication |
+|---|---|---|
+| Tasks passed in all 3 runs | 7 of 7 | 7 of 7 |
+| Runs passing every check | 21 of 21 | 21 of 21 |
+| Returned products of the requested kind | 48 of 48 (100%) | 54 of 54 (100%) |
+
+The "requested kind" calculation had not been saved either; `eval/requested_kind.py` reconstructs it
+from its description (a keyword match on titles). On the saved prompt v2 runs it counts the same 81
+returned products as the original but finds 63 of the requested kind where the original found 57, so
+its keywords are slightly looser. Under one definition, v2 scores 63 of 81 (78%) and v3 54 of 54
+(100%): the improvement holds. A first version of the script counted bullet lines inside a product's
+description as products; checking the products that "did not match" found it.
+
+**Vector index, 100 searches with the application's query.** The query vectors are 100 catalogue
+products' own embeddings (the original used real queries), and the machine is a laptop under WSL, not
+the Codespace.
+
+| Measure | Original | Replication |
+|---|---|---|
+| Exact search, median | 35 ms | 483 ms |
+| Indexed search, median | 3.1 ms | 15.8 ms |
+| Speed-up | 11× | 30× |
+| Exact top-10 results kept | 99.7% (2 of 100 searches missed one) | 99.4% (6 of 100) |
+
+Measured inside PostgreSQL, a warm indexed search takes about 2 ms; the rest of the 15.8 ms is the
+round trip through Docker's port forwarding. Absolute times depend on the machine; the conclusion,
+a large speed-up for a small loss of exact results, replicates.
+
+**Getting a trustworthy number took three corrections to the benchmark,** each found because a
+result was implausible: alternating exact and indexed searches evicted the index from PostgreSQL's
+memory, so the first runs measured disk reads (both modes about 200 ms); a transaction around every
+query added two round trips; and psycopg prepares a query after five runs, and PostgreSQL kept the
+indexed plan after index scans were turned off, so the "exact" search took 6 ms. The benchmark now
+times each mode in its own block, without prepared statements, and checks each block's plan.
+
+**How much to read into it.** One replication of each, with three runs per agent task. Both runs
+recorded uncommitted changes in their lineage: the two new measurement scripts, which do not touch
+the application. The evidence is in `results/agent/prompt-v3-replication/` and `results/index/`.
+
+**Decision.** Keep the conclusions of entries 2 and 8. Every future evaluation writes its outputs
+and lineage into `results/`, so no result depends on a local file or a hosted trace store again.
+
+## Entry 10 — Load test of the chat API (2026-12-02)
+
+**Change.** None to the service: a first measurement of how many shoppers it serves at once. The
+model providers were replaced by a fake with the measured provider delays, so the test measures this
+stack rather than Groq's rate limit; the agent, memory, checkpointer and search ran for real. Method,
+full results and reproduction: [loadtest/README.md](../loadtest/README.md).
+
+**Predictions, written before running.** p95 at 50 shoppers would be very high; saturation would
+start around 5 shoppers; the first bottleneck would be memory.
+
+| Shoppers | Chat p50 | Chat p95 | Chat requests/s | Failures |
+|---:|---:|---:|---:|---:|
+| 5 | 2.2 s | 3.7 s | 0.36 | 0 |
+| 50 | 2.2 s | 3.2 s | 3.56 | 0 |
+| 100 | 2.4 s | 28 s | 5.76 | 0 |
+| 200 | 13 s | 34 s | 6.97 | 0 |
+
+**Findings.**
+
+1. **No slowdown up to 50 shoppers;** p95 stays at the single-request level (2.8 s, almost all of it
+   simulated provider time).
+2. **Saturation between 50 and 100 shoppers,** limited by CPU: the API reached 325% and the database
+   125% of four cores while memory stayed flat; even a single-query endpoint queued.
+3. **The predictions were off because a worker is asynchronous:** it serves other requests while one
+   waits on a provider, so four workers carry far more than four requests at once.
+4. **The real ceiling is the provider:** Groq's free tier allows about one product request a minute,
+   around 200 times less than this stack handles.
+
+**How much to read into it.** One run per level on a laptop shared by the load generator, the API
+and the database; absolute numbers will differ on a server.
+
+**Decision.** No change to the service now. Profile CPU at 100 shoppers before changing anything,
+and change one thing at a time.
+
+## Entry 11 — Rebuilding the catalogue and its embeddings from a pinned source (2026-12-02)
+
+**Change.** The catalogue had been built in a notebook and loaded by hand through the API; only a
+private database dump held the exact data. A DVC pipeline (`dvc.yaml`) now builds it from the
+dataset revision the notebook recorded (`milistu/AMAZON-Products-2023-Arabic@2f1fc65a`) and embeds
+it with the application's Cohere client; `scripts/load_catalogue.py` loads both into an empty
+database with no API calls. See [Catalogue ingestion](../docs/running.md#catalogue-ingestion).
+
+**Predictions, written before running.** The catalogue would come out unchanged; only the
+embeddings would differ slightly.
+
+| Measure | Result |
+|---|---|
+| Rows selected from the pinned revision | 12,743 |
+| Rows rejected by the application's product validation | 13 (12 without a store, 1 without a description) |
+| Rebuilt catalogue against the one the evaluations used | byte-identical (13,542,481 bytes, 12,730 rows) |
+| Re-embedded vectors against the October vectors, cosine similarity | median 0.99992, minimum 0.9984, none below 0.99 |
+| Load into an empty database, no API calls | 12,730 products and embeddings, index built, 2 min 42 s |
+
+**Findings.**
+
+1. **Both predictions held.** The catalogue is identical to the byte; the vectors differ only in the
+   fourth decimal place for a third of the products.
+2. **The 13 missing rows were never a manual cleanup.** The upload's validate step drops every row
+   its `Product` model rejects and rewrites the uploaded file; pandas reads an empty text cell as
+   NaN, a float, which the model refuses for `store` and `description`. The pipeline applies the
+   same model, so the rule lives in one place.
+3. **Embedding differences come from the provider, not from randomness:** an embedding is a single
+   deterministic pass through the model; serving precision and batching shift the last digits. The
+   embedding model is part of the data version, and the loader refuses vectors from another model.
+
+**Decision.** The pipeline outputs are the source of the demo database; evaluation runs record their
+DVC hashes, so each result points to the exact data it used.
 
 ## Open questions
 

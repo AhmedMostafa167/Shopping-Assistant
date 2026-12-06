@@ -1,0 +1,90 @@
+{
+  "per_check": {
+    "memory_read_first": {
+      "passed": 36,
+      "total": 36,
+      "rate": 1.0
+    },
+    "tools_as_expected": {
+      "passed": 25,
+      "total": 27,
+      "rate": 0.9259259259259259
+    },
+    "budget_respected": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "prices_grounded": {
+      "passed": 25,
+      "total": 25,
+      "rate": 1.0
+    },
+    "memory_write_correct": {
+      "passed": 27,
+      "total": 30,
+      "rate": 0.9
+    },
+    "search_uses_memory": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    }
+  },
+  "per_task": {
+    "budget-limit": {
+      "trials": 3,
+      "passed": 3
+    },
+    "explicit-filters": {
+      "trials": 3,
+      "passed": 3
+    },
+    "no-duplicate-fact": {
+      "trials": 3,
+      "passed": 2
+    },
+    "not-in-catalogue": {
+      "trials": 3,
+      "passed": 3
+    },
+    "one-off-request": {
+      "trials": 3,
+      "passed": 1
+    },
+    "preference-plus-request": {
+      "trials": 3,
+      "passed": 3
+    },
+    "search-uses-memory": {
+      "trials": 3,
+      "passed": 3
+    },
+    "small-talk": {
+      "trials": 3,
+      "passed": 3
+    },
+    "store-constraint": {
+      "trials": 3,
+      "passed": 1
+    },
+    "store-preference": {
+      "trials": 3,
+      "passed": 3
+    },
+    "two-turn-update": {
+      "trials": 3,
+      "passed": 3
+    },
+    "update-fact": {
+      "trials": 3,
+      "passed": 3
+    }
+  },
+  "tasks": 12,
+  "tasks_reliably_passed": 9,
+  "trial_pass_rate": 0.8611111111111112,
+  "label": "baseline",
+  "trials_requested": 3,
+  "system_prompt_version": 1
+}

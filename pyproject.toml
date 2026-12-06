@@ -22,8 +22,6 @@ dependencies = [
     "structlog>=25.4.0",
     "uvicorn>=0.49.0",
     "prometheus-client>=0.26.0",
-    "starlette-exporter>=0.24.0",
-    "fastapi-health>=0.4.0",
     "nltk>=3.10.0",
     "pandas>=3.0.3",
     "pyarrow==25.0.0",
@@ -48,6 +46,9 @@ dev = [
     "rapidfuzz>=3.14.6",
     "ruff>=0.16.9",
     "scikit-learn>=1.9.1",
+]
+loadtest = [
+    "locust>=2.48.0",
 ]
 
 [tool.uv.sources]

@@ -1,0 +1,79 @@
+{
+  "per_check": {
+    "memory_read_first": {
+      "passed": 21,
+      "total": 21,
+      "rate": 1.0
+    },
+    "tools_as_expected": {
+      "passed": 18,
+      "total": 18,
+      "rate": 1.0
+    },
+    "budget_respected": {
+      "passed": 6,
+      "total": 6,
+      "rate": 1.0
+    },
+    "prices_grounded": {
+      "passed": 18,
+      "total": 18,
+      "rate": 1.0
+    },
+    "missing_price_not_shown": {
+      "passed": 21,
+      "total": 21,
+      "rate": 1.0
+    },
+    "memory_write_correct": {
+      "passed": 15,
+      "total": 15,
+      "rate": 1.0
+    },
+    "search_uses_memory": {
+      "passed": 3,
+      "total": 3,
+      "rate": 1.0
+    }
+  },
+  "per_task": {
+    "budget-limit": {
+      "trials": 3,
+      "passed": 3
+    },
+    "explicit-filters": {
+      "trials": 3,
+      "passed": 3
+    },
+    "no-duplicate-fact": {
+      "trials": 3,
+      "passed": 3
+    },
+    "not-in-catalogue": {
+      "trials": 3,
+      "passed": 3
+    },
+    "one-off-request": {
+      "trials": 3,
+      "passed": 3
+    },
+    "preference-plus-request": {
+      "trials": 3,
+      "passed": 3
+    },
+    "search-uses-memory": {
+      "trials": 3,
+      "passed": 3
+    }
+  },
+  "tasks": 7,
+  "tasks_reliably_passed": 7,
+  "trial_pass_rate": 1.0,
+  "runs_completed": 21,
+  "runs_expected": 21,
+  "label": "prompt-v3-replication",
+  "trials_requested": 3,
+  "description": "Replication of the prompt v3 evaluation (improvement log entry 8), whose raw runs were lost",
+  "prompt_label": "production",
+  "system_prompt_version": 3
+}

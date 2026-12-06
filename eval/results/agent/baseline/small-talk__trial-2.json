@@ -1,0 +1,18 @@
+{
+  "user_messages": [
+    "Hi, what can you do?"
+  ],
+  "replies": [
+    "I\u2019m your personal shopping assistant. I can help you:\n\n- Find products that match what you\u2019re looking for (e.g., phones, accessories, gadgets).\n- Narrow results with constraints like price range or rating.\n- Keep track of your preferences, constraints, and shopping history so future searches are even faster.\n\nJust let me know what you need, and I\u2019ll get started!"
+  ],
+  "tool_calls": [
+    {
+      "name": "read_memory",
+      "args": {},
+      "output": "No stored facts about this user yet."
+    }
+  ],
+  "seed_memory": [],
+  "memory_after": [],
+  "latency_s": 0.6744148010000117
+}

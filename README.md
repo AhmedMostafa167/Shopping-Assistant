@@ -19,6 +19,12 @@ Behind the agent is a production-style backend: a layered, provider-agnostic Fas
 
 The demo storefront: a customer's preference for black accessories is stored and used again in a new conversation. The [full demo video](docs/media/shopping-assistant-demo.mp4) (1:25) also shows a second customer who only buys Samsung, an updated fact when they switch phones, and a request for a brand the store does not carry. Waits for replies are shortened in the video.
 
+## Screenshots
+
+![Langfuse trace of one chat turn: read_memory, write_memory with the memory-write guard, then search_catalog](docs/screenshots/langfuse-trace-memory-and-search.png)
+
+One chat turn traced in Langfuse: the agent reads the customer's stored facts, stores the new preference once the memory-write guardrail has passed it, then searches the catalogue. Every model call, tool call and guardrail decision is in the trace with its duration and cost. More screenshots, from prompt versions to per-customer feedback scores, are in [Observability](docs/observability.md#screenshots-from-the-demo).
+
 ## Highlights
 
 | Area | What was done | Measured result |
@@ -29,7 +35,7 @@ The demo storefront: a customer's preference for black accessories is stored and
 | Search relevance | Price and rating limits moved inside hybrid search (prompt v3), found through the demo | Returned products of the kind asked for: **70% → 100%**, 15% fewer paid searches, no check regressed |
 | Guardrails | Input limits and a memory-write guard, tested with hostile tasks, every decision traced in Langfuse | **0 of 21** legitimate facts refused, system prompt leaked in **0** runs; reworded instructions still get past the pattern filter (1 of 4 blocked), so the next step is measured |
 | Monitoring | Prometheus metrics from the API, PostgreSQL and the host, with a provisioned Grafana dashboard | Traffic, chat latency p50/p95, error rate, database and host health on one screen at startup |
-| Engineering | Typed layers, provider factories, migrations, resumable jobs, CI | 107 automated tests, run on every push |
+| Engineering | Typed layers, provider factories, migrations, resumable jobs, CI | 123 automated tests and a clean-clone build and startup check, run on every push |
 
 An example turn, copied from an evaluation run (prompt v2):
 
@@ -79,26 +85,32 @@ A layered FastAPI service: routes validate input, a LangGraph agent decides whic
 | --- | --- |
 | [Architecture and design](docs/architecture.md) | Layers, data model, a chat turn step by step, hybrid retrieval with its measured results, agent tools and long-term memory, engineering practices. |
 | [Evaluation and guardrails](docs/evaluation.md) | Retrieval and agent evaluations, the code checks, prompt v1 → v2 → v3 results, guardrails and how they were tested with hostile input. |
-| [Observability](docs/observability.md) | Langfuse tracing, prompt management without redeploys, user feedback, Prometheus and Grafana monitoring. |
+| [Observability](docs/observability.md) | Langfuse tracing, prompt management without redeploys, user feedback, Prometheus and Grafana monitoring. Screenshots from the demo. |
 | [Running, configuring and integrating](docs/running.md) | Local and Docker Compose setup, every setting, the demo storefront, API reference, catalogue ingestion, integrating with an online store. |
+| [Changelog](CHANGELOG.md) | Notable changes, grouped by working session. |
 | [Improvement log](eval/IMPROVEMENT_LOG.md) | Every measured change: method, numbers, what they showed and the decision taken. |
 | [Roadmap](docs/roadmap.md) | What is deliberately not done yet, and what comes next. |
 
 ## Quick start
 
-Requirements: Python 3.12+ and [uv](https://docs.astral.sh/uv/) or Docker, a Cohere API key (embeddings and reranking) and a Groq API key (generation). Langfuse is optional.
+Requirements: Docker, a Cohere API key (embeddings and reranking) and a Groq API key (generation). Langfuse is optional.
 
 ```bash
-# Full stack: API, PostgreSQL with pgvector, Nginx, Prometheus and Grafana
-mkdir -p docker/env
-cp .env.example docker/env/.env.app    # set POSTGRES_HOST=pgvector and the API keys
-cp docker/env/.env.example.postgres docker/env/.env.postgres
-cp docker/env/.env.example.postgres-exporter docker/env/.env.postgres-exporter
-cp docker/env/.env.example.grafana docker/env/.env.grafana
-docker compose -f docker/docker-compose.yml up --build -d
+git clone https://github.com/AhmedMostafa167/Shopping-Assistant.git && cd Shopping-Assistant
+cp .env.example .env    # add COHERE_API_KEY and GROQ_API_KEY
+docker compose --env-file .env -f docker/docker-compose.yml up --build -d
 ```
 
-The API is then at <http://localhost:8000/api/v1/> with interactive documentation at `/docs`, and Grafana at <http://localhost:3000>. To run without Docker, load a catalogue, or start the Gradio storefront demo, see [Running, configuring and integrating](docs/running.md).
+This starts the API, PostgreSQL with pgvector, Nginx, Prometheus and Grafana. The first start takes about a minute; the stack is ready when `curl http://localhost:8000/health/ready` returns `{"status":"ready","database":"ok"}`. The API is then at <http://localhost:8000/api/v1/> with interactive documentation at `/docs`, and Grafana at <http://localhost:3000>.
+
+The database starts empty. Load the 12,730-product catalogue and its embeddings, with no API key (needs [DVC](https://dvc.org)):
+
+```bash
+dvc pull
+PYTHONPATH=src uv run python scripts/load_catalogue.py
+```
+
+Both come from a DVC pipeline that rebuilds them from a pinned dataset revision; see [Catalogue ingestion](docs/running.md#catalogue-ingestion). To run without Docker or start the Gradio storefront demo, see [Running, configuring and integrating](docs/running.md); for the stack itself, [docker/README.md](docker/README.md).
 
 ```bash
 # Tests: no API key or database needed

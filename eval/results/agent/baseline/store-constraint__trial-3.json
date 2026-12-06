@@ -1,0 +1,33 @@
+{
+  "user_messages": [
+    "My budget for accessories is always under $20."
+  ],
+  "replies": [
+    "Got it\u2014your accessory budget is under $20. Let me know what type of accessory you\u2019re looking for (e.g., phone case, charger, headphones, etc.), and I\u2019ll find options that fit your price range."
+  ],
+  "tool_calls": [
+    {
+      "name": "read_memory",
+      "args": {},
+      "output": "No stored facts about this user yet."
+    },
+    {
+      "name": "write_memory",
+      "args": {
+        "confidence": 1,
+        "fact": "budget for accessories under $20",
+        "fact_type": "constraint",
+        "operation": "add"
+      },
+      "output": "Added fact_id=58: budget for accessories under $20"
+    }
+  ],
+  "seed_memory": [],
+  "memory_after": [
+    {
+      "fact_type": "constraint",
+      "content": "budget for accessories under $20"
+    }
+  ],
+  "latency_s": 1.9264227080000182
+}

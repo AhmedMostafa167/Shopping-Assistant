@@ -14,7 +14,6 @@ import concurrent.futures
 import contextvars
 import json
 import os
-import subprocess
 import threading
 import time
 import uuid
@@ -27,6 +26,7 @@ from sqlalchemy import text as sql_text  # noqa: E402
 from agent.prompts import SYSTEM_PROMPT_NAME, warm_prompt_cache  # noqa: E402
 from agent_checks import compare, run_checks, summarize  # noqa: E402
 from helpers.config import get_settings  # noqa: E402
+from lineage import data_version, git_state, write_run_record  # noqa: E402
 from main import app, lifespan  # noqa: E402
 from routes.chat import chat  # noqa: E402
 from routes.schemas.Chat import ChatRequest  # noqa: E402
@@ -243,12 +243,9 @@ def log_to_mlflow(args, summary: dict, prompt_version) -> None:
     settings = get_settings()
     mlflow.set_tracking_uri(os.getenv("MLFLOW_TRACKING_URI", "sqlite:///mlflow.db"))
     mlflow.set_experiment(EXPERIMENT_NAME)
-    try:
-        git_commit = subprocess.check_output(["git", "rev-parse", "HEAD"]).decode().strip()
-    except Exception:
-        git_commit = "unknown"
     with mlflow.start_run(run_name=args.label):
-        mlflow.set_tag("git_commit", git_commit)
+        mlflow.set_tag("git_commit", git_state()["git_commit"])
+        mlflow.set_tag("data_version", data_version(TASKS_FILE))
         mlflow.set_tag("langfuse_experiment", EXPERIMENT_NAME)
         mlflow.set_tag("langfuse_run_names", f"{args.label}-trial-1..{args.trials}")
         mlflow.set_tag("description", args.description)
@@ -281,7 +278,7 @@ def main() -> None:
     parser.add_argument("--tasks", help="Comma-separated task ids (default: all)")
     parser.add_argument("--turn-pause", type=float, default=65.0,
                         help="Seconds between conversations, for the model's tokens-per-minute limit")
-    parser.add_argument("--output-dir", default="eval_outputs")
+    parser.add_argument("--output-dir", default="eval/results/agent")
     parser.add_argument("--no-mlflow", action="store_true")
     args = parser.parse_args()
     if len(args.description) > MAX_DESCRIPTION_LENGTH:
@@ -300,7 +297,7 @@ def main() -> None:
     if unknown:
         raise SystemExit(f"Unknown task ids: {sorted(unknown)}")
 
-    records_dir = Path(args.output_dir) / f"agent__{args.label}"
+    records_dir = Path(args.output_dir) / args.label
     records_dir.mkdir(parents=True, exist_ok=True)
 
     runner = AppRunner()
@@ -370,6 +367,13 @@ def main() -> None:
                     "description": args.description, "prompt_label": args.prompt_label,
                     "system_prompt_version": prompt_version})
     (records_dir / "summary.json").write_text(json.dumps(summary, indent=2))
+    write_run_record(
+        records_dir / "run.json",
+        label=args.label, description=args.description, trials=args.trials, tasks=sorted(selected),
+        generation_model=get_settings().GENERATION_MODEL, prompt_label=args.prompt_label,
+        system_prompt_version=prompt_version, data_version=data_version(TASKS_FILE),
+        tasks_reliably_passed=summary["tasks_reliably_passed"], trial_pass_rate=summary["trial_pass_rate"],
+    )
     if not args.no_mlflow:
         log_to_mlflow(args, summary, prompt_version)
 
@@ -383,7 +387,7 @@ def main() -> None:
         print(f"  task {task_id}: {result['passed']}/{result['trials']} runs passed")
 
     if args.compare_to:
-        before = saved_summary(Path(args.output_dir) / f"agent__{args.compare_to}", tasks)
+        before = saved_summary(Path(args.output_dir) / args.compare_to, tasks)
         print(f"compared to {args.compare_to} (re-scored with the current checks):")
         print(f"  tasks passing every trial: {before['tasks_reliably_passed']} -> "
               f"{summary['tasks_reliably_passed']} of {summary['tasks']}")

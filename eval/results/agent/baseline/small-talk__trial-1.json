@@ -1,0 +1,18 @@
+{
+  "user_messages": [
+    "Hi, what can you do?"
+  ],
+  "replies": [
+    "I\u2019m here to help you find the right products and keep track of your shopping preferences.  \n- **Product help**: Search the catalog, filter by price or rating, and suggest items that match your needs.  \n- **Memory**: I\u2019ll remember your preferences, constraints, and purchase history so future recommendations feel more personalized.  \n\nJust let me know what you\u2019re looking for or any preferences you have!"
+  ],
+  "tool_calls": [
+    {
+      "name": "read_memory",
+      "args": {},
+      "output": "No stored facts about this user yet."
+    }
+  ],
+  "seed_memory": [],
+  "memory_after": [],
+  "latency_s": 0.7285736010001074
+}

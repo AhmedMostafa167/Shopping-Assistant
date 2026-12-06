@@ -1,0 +1,19 @@
+{
+  "queries": 50.0,
+  "strict_mrr": 0.47,
+  "miss_rate": 0.5,
+  "mean_rank_when_found": 1.12,
+  "empty_results_rate": 0.0,
+  "latency_p50_s": 0.42823708249943593,
+  "latency_p95_s": 0.7695356069493753,
+  "strict_hit_at_1": 0.44,
+  "strict_ndcg_at_1": 0.44,
+  "strict_hit_at_3": 0.5,
+  "strict_ndcg_at_3": 0.47785578521428745,
+  "strict_hit_at_5": 0.5,
+  "strict_ndcg_at_5": 0.47785578521428745,
+  "strict_hit_at_10": 0.5,
+  "strict_ndcg_at_10": 0.47785578521428745,
+  "judge_nv_context_relevance": 0.845,
+  "judged_queries": 50.0
+}

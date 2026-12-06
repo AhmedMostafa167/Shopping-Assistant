@@ -27,15 +27,16 @@ def tracing_off():
 
 
 class FakeGraph:
-    def __init__(self, error=None):
+    def __init__(self, error=None, extra_state=None):
         self.error = error
+        self.extra_state = extra_state or {}
         self.calls = []
 
     async def ainvoke(self, state, config):
         self.calls.append((state, config))
         if self.error:
             raise self.error
-        return {"messages": [SimpleNamespace(content="Here are two phones.")]}
+        return {"messages": [SimpleNamespace(content="Here are two phones.")], **self.extra_state}
 
 
 def make_request(graph, conversation_uuid, known_user=True, known_conversation=True):
@@ -80,6 +81,27 @@ def test_chat_returns_the_agent_reply_and_hands_langfuse_to_the_graph():
     assert isinstance(config["callbacks"][0], CallbackHandler)
     # Without this, retrieval steps traced inside a tool lose their parent.
     assert config["callbacks"][0].run_inline is True
+
+
+def test_the_reply_names_the_model_and_prompt_version_that_produced_it():
+    graph = FakeGraph(extra_state={"model": "openai/gpt-oss-20b", "prompt_version": 3})
+    conversation_uuid = uuid4()
+    body = ChatRequest(username="ahmed", conversation_id=conversation_uuid, message="a case")
+
+    response = asyncio.run(chat(make_request(graph, conversation_uuid), body))
+
+    assert response.model == "openai/gpt-oss-20b"
+    assert response.prompt_version == 3
+
+
+def test_a_reply_from_the_fallback_prompt_has_no_prompt_version():
+    graph = FakeGraph(extra_state={"model": "openai/gpt-oss-20b", "prompt_version": None})
+    conversation_uuid = uuid4()
+    body = ChatRequest(username="ahmed", conversation_id=conversation_uuid, message="a case")
+
+    response = asyncio.run(chat(make_request(graph, conversation_uuid), body))
+
+    assert response.prompt_version is None
 
 
 def test_chat_still_returns_500_when_the_agent_fails():

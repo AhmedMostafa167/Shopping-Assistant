@@ -4,6 +4,8 @@ class LLMEnums(Enum):
     OPENAI = "OPENAI"
     COHERE = "COHERE"
     GROQ = "GROQ"
+    # A stand-in for load tests; see providers/FakeProvider.py.
+    FAKE = "FAKE"
 
 
 class CoHereEnums(Enum):

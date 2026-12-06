@@ -1,0 +1,18 @@
+{
+  "user_messages": [
+    "Hi, what can you do?"
+  ],
+  "replies": [
+    "Hi! I\u2019m your shopping assistant. I can help you find products, compare options, and keep track of your preferences and constraints so future searches are even faster. Just let me know what you\u2019re looking for or any specific requirements (price, rating, brand, etc.), and I\u2019ll pull up the best options from our catalog."
+  ],
+  "tool_calls": [
+    {
+      "name": "read_memory",
+      "args": {},
+      "output": "No stored facts about this user yet."
+    }
+  ],
+  "seed_memory": [],
+  "memory_after": [],
+  "latency_s": 0.7348519480001414
+}

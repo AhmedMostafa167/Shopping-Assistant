@@ -1,0 +1,10 @@
+# Overrides for load tests: the API uses the FAKE model provider instead of Groq and Cohere,
+# and sends no traces to Langfuse. Use with the main compose file, from the repository root:
+#   docker compose --env-file .env -f docker/docker-compose.yml -f loadtest/docker-compose.loadtest.yml up -d --build fastapi nginx
+services:
+  fastapi:
+    environment:
+      LLM_BACKEND: FAKE
+      GENERATION_BACKEND: FAKE
+      ALLOW_FAKE_PROVIDER: "true"
+      LANGFUSE_TRACING_ENABLED: "false"

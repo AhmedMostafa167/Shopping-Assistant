@@ -1,0 +1,5 @@
+[core]
+    autostage = true
+    remote = hf
+['remote "hf"']
+    url = https://huggingface.co/datasets/Ahmed167/amazon-products-agentic-rag/resolve/main

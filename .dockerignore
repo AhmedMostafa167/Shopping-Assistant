@@ -1,0 +1,25 @@
+# The API image is built with the repository root as its context (docker/docker-compose.yml:
+# "context: .."), so Docker reads this file only from here.
+
+# Version control, local environments and caches
+.git
+.venv
+**/__pycache__
+**/*.pyc
+**/*.egg-info
+.pytest_cache
+.ruff_cache
+
+# Credentials: the container gets its settings from the environment at run time, never from
+# the image.
+**/.env
+**/.env.*
+
+# Data, notebooks and evaluation output: not needed to run the API
+backups/
+eval_outputs/
+mlruns/
+mlartifacts/
+mlflow.db
+src/notebooks/
+src/assets/files/

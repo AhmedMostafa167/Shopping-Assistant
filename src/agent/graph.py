@@ -56,7 +56,11 @@ def build_graph(
             response = await chat_model.ainvoke(
                 [*system_messages, *state["messages"]]
             )
-        return {"messages": [response]}
+        return {
+            "messages": [response],
+            "model": llm_provider.generation_model_id,
+            "prompt_version": system_prompt.registered.version if system_prompt.registered else None,
+        }
 
     builder = StateGraph(AgentState)
     builder.add_node("agent", agent_node)

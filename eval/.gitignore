@@ -2,3 +2,5 @@ mlflow_data/
 *.csv
 # The labelled retrieval evaluation set is versioned so results can be reproduced.
 !evalset.csv
+# Evaluation evidence is committed so its numbers can be checked (see results/README.md).
+!results/**/*.csv

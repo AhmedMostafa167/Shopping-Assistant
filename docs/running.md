@@ -17,23 +17,22 @@
 # 1. Install dependencies
 uv sync --group dev
 
-# 2. Configure
-cp .env.example .env    # add database, Cohere, Groq and optional Langfuse settings
+# 2. Configure: add COHERE_API_KEY and GROQ_API_KEY; the database defaults match step 3
+cp .env.example .env
 
 # 3. Start PostgreSQL with pgvector
 docker run --name shopping-assistant-pgvector \
   -e POSTGRES_USER=postgres -e POSTGRES_PASSWORD=postgres -e POSTGRES_DB=shopping_assistant \
   -p 5432:5432 -d pgvector/pgvector:0.8.6-pg18-trixie
 
-# 4. Run migrations (set sqlalchemy.url in the copied alembic.ini first)
-cp docker/shopping_assistant/alembic.example.ini src/models/db_schemes/shopping_assistant/alembic.ini
+# 4. Run migrations; they read the database settings from .env
 (cd src/models/db_schemes/shopping_assistant && uv run alembic upgrade head)
 
 # 5. Start the API
 uv run uvicorn --app-dir src main:app --reload --host 0.0.0.0 --port 8000
 ```
 
-The API is then at <http://localhost:8000/api/v1/>, with interactive documentation at <http://localhost:8000/docs> and metrics at <http://localhost:8000/metrics>.
+The API is then at <http://localhost:8000/api/v1/>, with interactive documentation at <http://localhost:8000/docs>, metrics at <http://localhost:8000/metrics> and readiness at <http://localhost:8000/health/ready>. The migrations also create the `vector` extension; the API refuses to start without it. The database starts empty: load a catalogue as described in [Catalogue ingestion](#catalogue-ingestion).
 
 ### Run with Docker Compose
 
@@ -47,15 +46,19 @@ The API is then at <http://localhost:8000/api/v1/>, with interactive documentati
 | `postgres-exporter` | PostgreSQL metrics | `9187` |
 | `node-exporter` | Host metrics | `9100` |
 
-Compose expects environment files under `docker/env/` (`.env.app`, `.env.postgres`, `.env.postgres-exporter`, `.env.grafana`). They hold credentials and are not committed; templates are in `docker/env/`.
+The stack reads the same `.env` as a local run. The API gets all of it, with the database host set to the `pgvector` service; the database, its exporter and Grafana get only the values they need. Pass the file with `--env-file`, because Compose otherwise looks for it next to the compose file:
 
 ```bash
-mkdir -p docker/env
-cp .env.example docker/env/.env.app    # set POSTGRES_HOST=pgvector and the API keys
-docker compose -f docker/docker-compose.yml up --build -d
+cp .env.example .env    # add COHERE_API_KEY and GROQ_API_KEY
+docker compose --env-file .env -f docker/docker-compose.yml up --build -d
+curl http://localhost:8000/health/ready    # {"status":"ready","database":"ok"} once started
 ```
 
-The image runs `alembic upgrade head` before starting Uvicorn. `docker compose -f docker/docker-compose.yml down -v` also deletes the database, asset, Prometheus and Grafana volumes; use it only when data loss is acceptable.
+The image runs `alembic upgrade head` once, then starts four Uvicorn workers; the first start takes about 40 seconds. Docker marks the API healthy when `/health/ready` succeeds, and Nginx waits for that. `docker compose --env-file .env -f docker/docker-compose.yml down -v` also deletes the database, asset, Prometheus and Grafana volumes; use it only when data loss is acceptable.
+
+### Load test
+
+`loadtest/` holds a Locust test of the chat API that runs against the stack with the model providers replaced by a fake (`ALLOW_FAKE_PROVIDER`, `LLM_BACKEND=FAKE`), so it measures this service rather than the provider's rate limit. Method, results and how to run it: [loadtest/README.md](../loadtest/README.md).
 
 ## Configuration
 
@@ -70,7 +73,7 @@ The application reads `.env` through `pydantic-settings`; `.env.example` lists e
 | `POSTGRES_HOST`, `POSTGRES_PORT` | Yes | `localhost` locally, `pgvector` in Compose. | `localhost`, `5432` |
 | `POSTGRES_MAIN_DATABASE` | Yes | Main PostgreSQL database setting. | `postgres` |
 | `VECTOR_DB_BACKEND` | Yes | Vector database provider. | `pgvector` |
-| `LLM_BACKEND` | Yes | Provider for embeddings and reranking. | `CoHere` |
+| `LLM_BACKEND` | Yes | Provider for embeddings and reranking; any letter case. An unknown name stops startup and lists the supported ones. | `COHERE` |
 | `COHERE_API_KEY` | Yes | Cohere API key. | |
 | `EMBEDDING_MODEL`, `EMBEDDING_MODEL_SIZE` | Yes | Embedding model and its vector dimension; the dimension must match the vector tables. | `embed-english-v3.0`, `1024` |
 | `RERANKING_MODEL` | Yes | Cohere reranking model. | `rerank-v4.0-pro` |
@@ -84,6 +87,8 @@ The application reads `.env` through `pydantic-settings`; `.env.example` lists e
 | `LANGFUSE_TRACING_ENABLED` | No | Turn tracing on. | `false` |
 | `LANGFUSE_PUBLIC_KEY`, `LANGFUSE_SECRET_KEY`, `LANGFUSE_BASE_URL` | With tracing | Langfuse project keys and region. | |
 | `LANGFUSE_PROMPT_LABEL` | No | Which prompt versions to serve. | `production` |
+| `ALLOW_FAKE_PROVIDER` | No | Allows `FAKE` as `LLM_BACKEND` or `GENERATION_BACKEND`, for load tests only. | `false` |
+| `GRAFANA_ADMIN_PASSWORD` | No | Grafana admin password in the Compose stack; the application ignores it. | `admin` |
 
 Never commit `.env` or API keys.
 
@@ -108,13 +113,15 @@ Set `SHOPPING_API_URL` if the API runs elsewhere.
 
 ## API reference
 
-All application routes are under `/api/v1`. Interactive documentation is served at `/docs`.
+Application routes are under `/api/v1`; health checks and metrics are at the root. Interactive documentation is served at `/docs`.
 
 | Method | Path | Purpose |
 | --- | --- | --- |
+| `GET` | `/health` | Liveness: the process is running. Checks no dependency. |
+| `GET` | `/health/ready` | Readiness: the database answers within 3 seconds; `503` otherwise. The model providers are not checked. |
 | `GET` | `/api/v1/` | Application name and version. |
 | `POST` | `/api/v1/conversations` | Create a conversation for a username. |
-| `POST` | `/api/v1/chat` | Send a message; returns the reply, its `trace_id` and the products found as cards. |
+| `POST` | `/api/v1/chat` | Send a message; returns the reply, its `trace_id`, the products found as cards, and the `model` and `prompt_version` that produced it. |
 | `GET` | `/api/v1/profiles/{username}/memories` | The customer's stored facts. |
 | `POST` | `/api/v1/chat/feedback` | Rate a reply. |
 | `POST` | `/api/v1/data/upload/{category}` | Upload a catalogue file. |
@@ -142,7 +149,7 @@ curl -X POST http://localhost:8000/api/v1/chat \
   }'
 ```
 
-The conversation must belong to the given username. Messages over 2,000 characters are rejected with `422`. The response includes a `trace_id` when tracing is enabled, and `products`: the products the agent's tools returned in this turn, each with `product_id`, `title`, `price` (`null` when not listed), `recommendation_score` and `image`.
+The conversation must belong to the given username. Messages over 2,000 characters are rejected with `422`. The response includes a `trace_id` when tracing is enabled; `products`, the products the agent's tools returned in this turn, each with `product_id`, `title`, `price` (`null` when not listed), `recommendation_score` and `image`; and what produced the reply: `model`, the generation model, and `prompt_version`, the system prompt version from Langfuse (`null` when the local fallback prompt was served).
 
 ### Feedback
 
@@ -170,6 +177,34 @@ curl -X POST \
 Runs hybrid search with reranking and returns product rows as JSON, with `NaN` values converted to `null`.
 
 ## Catalogue ingestion
+
+### The published catalogue (DVC)
+
+The demo catalogue and its embeddings are versioned with [DVC](https://dvc.org) and published in the public
+Hugging Face dataset [Ahmed167/amazon-products-agentic-rag](https://huggingface.co/datasets/Ahmed167/amazon-products-agentic-rag),
+which is the repository's DVC remote. Loading them needs no API key:
+
+```bash
+uv tool install dvc                                    # once
+dvc pull                                               # data/catalogue/*.csv and data/embeddings/*.parquet
+PYTHONPATH=src uv run python scripts/load_catalogue.py # into an empty, migrated database
+```
+
+`load_catalogue.py` stores them through the application's own models, builds the vector index, and refuses
+embeddings made by a different model or size than `EMBEDDING_MODEL` and `EMBEDDING_MODEL_SIZE`.
+
+They are produced by the pipeline in `dvc.yaml`, with its inputs in `params.yaml`:
+
+| Stage | Output | What it does |
+| --- | --- | --- |
+| `build_catalogue` | `data/catalogue/electronics_cellphones.csv` | Streams the Amazon Products 2023 dataset at a pinned revision, keeps the Electronics and Cell Phones categories, and drops the rows the application's product validation rejects (13, missing a store or a description). The result is byte-identical to the catalogue the evaluations used. |
+| `embed` | `data/embeddings/electronics_cellphones.parquet` | Embeds every product with the application's Cohere client and records the model in the file. Needs `COHERE_API_KEY`; about $0.25. |
+
+`dvc repro` reruns only the stages whose code, parameters or inputs changed; `dvc.lock` records which inputs
+produced which outputs. DVC cannot upload to Hugging Face, so after a rebuild, `uv run --group dev python
+scripts/push_data.py` uploads the new outputs (needs a write token from `huggingface-cli login`).
+
+### Loading your own catalogue through the API
 
 ```mermaid
 flowchart LR

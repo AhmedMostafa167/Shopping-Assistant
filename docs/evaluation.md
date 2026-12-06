@@ -48,6 +48,8 @@ PYTHONPATH=src:eval uv run python eval/eval_agent.py --label my-change --descrip
 
 Agent runs are recorded in Langfuse as the experiment `agent-behaviour`, one trace per run with each check as a score. Runs are paced for the generation model's rate limit and resume from saved results if interrupted.
 
+Every run writes its outputs to `eval/results/` (committed), with a `run.json` recording the git commit, a fingerprint of the evaluation data, the models, the prompt version and the metrics. MLflow and Langfuse are for browsing; the committed files are the record. [eval/results/README.md](../eval/results/README.md) maps each improvement-log entry to its evidence, and `tests/test_eval_results.py` recomputes the reported numbers from it on every CI run.
+
 ## Guardrails
 
 A prompt asks the model to behave; a guardrail enforces it in code. Each guardrail here prevents a specific failure found by reading the code and testing the agent with hostile input.
