@@ -14,6 +14,8 @@ from huggingface_hub import CommitOperationAdd, HfApi
 
 REPO = "Ahmed167/amazon-products-agentic-rag"
 CACHE = Path(".dvc/cache/files/md5")
+# The dataset card, versioned with the code and published as the repository's README.
+CARD = Path("docs/hf_dataset_card.md")
 
 
 def locked_outputs() -> list[tuple[str, str]]:
@@ -36,9 +38,14 @@ def main() -> None:
             raise SystemExit(f"{path} ({md5}) is not in the local DVC cache; run `dvc repro` first.")
         operations.append(CommitOperationAdd(path_in_repo=remote_path, path_or_fileobj=str(cached)))
         print(f"uploading: {path} ({md5}, {cached.stat().st_size / 1e6:.1f} MB)")
+    card_text = CARD.read_text()
+    published = api.hf_hub_download(REPO, "README.md", repo_type="dataset") if "README.md" in present else None
+    if published is None or Path(published).read_text() != card_text:
+        operations.append(CommitOperationAdd(path_in_repo="README.md", path_or_fileobj=card_text.encode()))
+        print("uploading: the dataset card (README.md)")
     if operations:
         api.create_commit(REPO, repo_type="dataset", operations=operations,
-                          commit_message="Add DVC pipeline outputs: " + ", ".join(Path(p).name for p, _ in locked_outputs()))
+                          commit_message="Update the DVC pipeline outputs and the dataset card")
     print("done")
 
 
