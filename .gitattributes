@@ -1,3 +1,5 @@
-# Language stats: the project is Python. The HTML in this repo is generated
-# report/demo output, so keep it out of the language bar.
+# Language stats: the project is Python. The HTML under loadtest/reports is
+# generated Locust output, so keep it out of the language bar.
 *.html linguist-detectable=false
+*.html linguist-vendored
+loadtest/reports/** linguist-vendored
